@@ -55,12 +55,12 @@ It is asked as a fallback. That means it is asked only when:
     stopped.
 - **Needs:** nothing. No account and no key.
 
-Try it:
+Try it, from a checkout of Heronite next to this repository:
 
 ```sh
-cargo run -p heronite-metadata-ext --example run -- extensions/metadata/dlsite find "Drago Noka [RJ345679]"
-cargo run -p heronite-metadata-ext --example run -- extensions/metadata/dlsite search "RJ345679"
-cargo run -p heronite-metadata-ext --example run -- extensions/metadata/dlsite fetch RJ345679 --language ja
+cargo run -p heronite-metadata-ext --example run -- ../heronite-addons-official/metadata/dlsite find "Drago Noka [RJ345679]"
+cargo run -p heronite-metadata-ext --example run -- ../heronite-addons-official/metadata/dlsite search "RJ345679"
+cargo run -p heronite-metadata-ext --example run -- ../heronite-addons-official/metadata/dlsite fetch RJ345679 --language ja
 ```
 
 Product names, descriptions and pictures belong to DLsite and the works'

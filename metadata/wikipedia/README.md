@@ -16,11 +16,11 @@ for sure, or when the user asks it by name.
   interface's language), at most 5 requests a second.
 - Needs: nothing.
 
-Try it:
+Try it, from a checkout of Heronite next to this repository:
 
 ```sh
-cargo run -p heronite-metadata-ext --example run -- extensions/metadata/wikipedia find "Portal 2"
-cargo run -p heronite-metadata-ext --example run -- extensions/metadata/wikipedia find "Portal 2" --language pt-BR
+cargo run -p heronite-metadata-ext --example run -- ../heronite-addons-official/metadata/wikipedia find "Portal 2"
+cargo run -p heronite-metadata-ext --example run -- ../heronite-addons-official/metadata/wikipedia find "Portal 2" --language pt-BR
 ```
 
 Text from Wikipedia is under CC BY-SA 4.0.
