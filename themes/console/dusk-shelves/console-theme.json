@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "dusk-shelves",
+  "name": "Dusk Shelves",
+  "author": "Heronite",
+  "version": "1.0.0",
+  "description": "Shelves of covers over each game's own art, in the amber and plum of dusk, with a cover grid for the whole library. A small example of a console theme package.",
+  "license": "MIT",
+  "homepage": "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/themes/console/dusk-shelves",
+  "tags": ["dark", "warm", "shelves", "example"],
+  "tabs": [
+    { "name": "Home", "layout": "shelves", "source": "all" },
+    { "name": "Library", "layout": "grid", "source": "all" }
+  ],
+  "shelves": [
+    { "kind": "recent", "on": true, "title": "" },
+    { "kind": "favourites", "on": true, "title": "" },
+    { "kind": "installed", "on": true, "title": "" },
+    { "kind": "added", "on": true, "title": "" },
+    { "kind": "backlog-short", "on": true, "title": "Short evenings" }
+  ],
+  "shelfLimit": 0,
+  "dimOthers": true,
+  "hero": { "title": "logo", "facts": true, "overview": true, "size": "medium", "factStyle": "chips", "align": "left", "stats": false },
+  "tiles": { "shape": "portrait", "size": "m", "titles": "focused", "badges": "running", "corners": "soft", "focus": "glow", "greyUninstalled": false, "header": false },
+  "background": { "source": "art", "dim": 10, "blur": 0, "motion": "drift" },
+  "interface": { "accent": "#f0a15a", "font": "cabin", "scale": 100, "clock": "24h", "date": true, "label": "", "statusIcons": true, "motion": "full", "tabBar": "top", "headings": "spaced" },
+  "colors": { "background": "#14112a", "panel": "#241a36", "text": "#fbefe4", "muted": "#c8b3bd", "focusText": "#1d1226", "on": "#f0a15a" },
+  "controls": { "hints": "auto" },
+  "gamePage": "hero",
+  "layouts": { "gridPanel": "right", "jumpLetters": true }
+}

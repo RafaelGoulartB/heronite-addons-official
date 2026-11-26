@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "green-arc",
+  "name": "Green Arc",
+  "author": "Heronite",
+  "version": "1.0.0",
+  "description": "Inspired by the Xbox 360 game library: covers in green cases on a wide arc, the centre one large over its reflection, a silver plate with its name and place, the buttons in their colours, on charcoal.",
+  "license": "MIT",
+  "homepage": "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/themes/console/green-arc",
+  "tags": ["dark", "carousel", "retro"],
+  "tabs": [
+    { "name": "Games", "layout": "carousel", "source": "all" },
+    { "name": "Installed", "layout": "carousel", "source": "installed" },
+    { "name": "Favourites", "layout": "carousel", "source": "favourites" }
+  ],
+  "dimOthers": true,
+  "nav": { "startOn": "last", "aButton": "details", "wrap": false },
+  "tiles": { "shape": "portrait", "size": "l", "titles": "never", "badges": "off", "corners": "square", "focus": "lift", "greyUninstalled": false, "header": true },
+  "background": { "source": "solid", "dim": 0, "blur": 0, "motion": "still", "image": "", "silhouette": true },
+  "interface": { "accent": "#6fbf3b", "font": "cabin", "scale": 100, "clock": "off", "date": false, "label": "", "statusIcons": true, "motion": "full", "tabBar": "heading", "headings": "normal" },
+  "colors": { "background": "#17191b", "panel": "#26292c", "text": "#f2f3f4", "muted": "#a5aaaf", "focusText": "#0e1a08", "on": "#6fbf3b" },
+  "controls": { "hints": "always", "hintStyle": "panel", "colourGlyphs": true, "sounds": true, "soundStyle": "classic" },
+  "gamePage": "hero",
+  "layouts": { "carouselReflect": true, "carouselStyle": "arc" }
+}

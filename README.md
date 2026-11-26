@@ -1,7 +1,7 @@
 # Heronite official add-ons
 
-The add-ons made by the Heronite project: its desktop themes and metadata
-sources. This repository is an author like any other: Heronite's list
+The add-ons made by the Heronite project: its desktop themes, console
+themes and metadata sources. This repository is an author like any other: Heronite's list
 ([heronite-addons](https://github.com/RafaelGoulartB/heronite-addons))
 names each add-on by an address pinned to a commit of this repository and
 its SHA-256, and a change here reaches users only after a pull request
@@ -12,6 +12,8 @@ there is approved.
 | Desktop theme | [Bento Grid](themes/desktop/bento-grid) | The game page as a grid of tiles, in graphite and lime. Dark and light. |
 | Desktop theme | [Classic Client](themes/desktop/classic-client) | A game client's classic layout, inspired by the Steam library, in deep navy. Dark only. |
 | Desktop theme | [Frosted Glass](themes/desktop/frosted-glass) | Frosted glass panels over the game's art, in teal and apricot. Dark and light. |
+| Console theme | [Dusk Shelves](themes/console/dusk-shelves) | Shelves of covers over each game's art, in amber and plum. A small example of a console theme package. |
+| Console theme | [Green Arc](themes/console/green-arc) | Covers on a curved arc with a silver name plate, inspired by the Xbox 360 game library. |
 | Metadata source | [DLsite](metadata/dlsite) | Doujin games found by their product code. |
 | Metadata source | [VNDB](metadata/vndb) | The Visual Novel Database. |
 | Metadata source | [Wikipedia](metadata/wikipedia) | Descriptions and facts from Wikipedia. |
@@ -21,6 +23,8 @@ there is approved.
 ```text
 themes/desktop/<id>/      a desktop theme's folder
 themes/desktop/packages/  its .heronite-theme package, what Heronite installs
+themes/console/<id>/      a console theme's folder (console-theme.json, preview.webp)
+themes/console/packages/  its .heronite-console-theme package
 metadata/<id>/            a metadata source (source.toml, source.js)
 ```
 
@@ -32,6 +36,7 @@ metadata/<id>/            a metadata source (source.toml, source.js)
 
    ```sh
    python3 ../heronite-addons/scripts/addons.py pack themes/desktop/<id> themes/desktop/packages
+   python3 ../heronite-addons/scripts/addons.py pack themes/console/<id> themes/console/packages
    ```
 
 3. Commit and push, then open a pull request on `heronite-addons` that
@@ -41,7 +46,8 @@ metadata/<id>/            a metadata source (source.toml, source.js)
    python3 ../heronite-addons/scripts/addons.py pin --repo . <kind> <id>
    ```
 
-Try a theme live with `heronite-rs --theme-dev themes/desktop/<id>`, and a
+Try a desktop theme live with `heronite-rs --theme-dev themes/desktop/<id>`;
+a console theme by dropping its folder on Settings → Console mode; and a
 metadata source with Heronite's `heronite-metadata-ext` example runner.
 
 Each add-on carries its own licence. The themes' previews show game art
