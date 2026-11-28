@@ -50,5 +50,14 @@ Try a desktop theme live with `heronite-rs --theme-dev themes/desktop/<id>`;
 a console theme by dropping its folder on Settings → Console mode; and a
 metadata source with Heronite's `heronite-metadata-ext` example runner.
 
-Each add-on carries its own licence. The themes' previews show game art
-owned by its publishers; it is not covered by the themes' licences.
+## Licences
+
+- **Themes**: each theme's folder holds its licence (MIT for all of them
+  today). Their previews show game art owned by its publishers; it is not
+  covered by the themes' licences.
+- **Metadata sources**: GNU GPL 3.0 ([metadata/LICENSE](metadata/LICENSE)),
+  as when they lived in Heronite's own repository. DLsite is kept by
+  [lurebat](https://github.com/lurebat).
+
+Product names (Steam, Xbox and others) are trademarks of their owners; a
+theme inspired by them is not made or endorsed by them.
