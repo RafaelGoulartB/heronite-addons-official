@@ -4,9 +4,10 @@
 
      - Window 1640 px and wider (a page of 1280+ px, so play, status and the
        actions keep to one line in the title tile): cover | title and play |
-       quick facts; the store copies; overview | details (420, 370 px
-       inside); screenshots | HowLongToBeat; achievements | timeline; store
-       media; links; related.
+       quick facts; the store copies; overview over HowLongToBeat |
+       details (420, 370 px inside: the short ones beside the tall one, so
+       HowLongToBeat is never alone in a row); screenshots; achievements |
+       timeline; store media; links; related.
      - 1280 to 1640 px: cover | title and play; quick facts; the store
        copies; details | HowLongToBeat (360, room for its three times);
        then overview, screenshots, achievements | timeline, store media,
@@ -61,13 +62,13 @@
       </row>
       <widget id="game.copies" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="20" />
       <row gap="14" align="stretch">
-        <widget id="game.overview" flex="1" min-w="440" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="26" />
+        <col flex="1" min-w="440" gap="14">
+          <widget id="game.overview" flex="1" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="26" />
+          <widget id="game.hltb" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="22" />
+        </col>
         <widget id="game.details" width="420" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="24" />
       </row>
-      <row gap="14" align="stretch">
-        <widget id="game.screenshots" flex="1" min-w="440" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="22" />
-        <widget id="game.hltb" width="420" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="22" />
-      </row>
+      <widget id="game.screenshots" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="22" />
       <row gap="14" align="stretch">
         <widget id="game.achievements" flex="1" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="22" />
         <widget id="game.timeline" flex="1" bg="$lift" radius="$card" border="1" border-color="$ink/8" padding="22" />

@@ -1,7 +1,7 @@
 # Bento Grid: the game page as a grid of tiles, in graphite and lime.
 id = "bento-grid"
 name = "Bento Grid"
-version = "1.0.0"
+version = "1.0.1"
 api = 1
 kind = "desktop"
 author = "Heronite"
