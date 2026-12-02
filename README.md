@@ -1,7 +1,8 @@
 # Heronite official add-ons
 
 The add-ons made by the Heronite project: its desktop themes, console
-themes and metadata sources. This repository is an author like any other: Heronite's list
+themes, metadata sources and extensions. This repository is an author like
+any other: Heronite's list
 ([heronite-addons](https://github.com/RafaelGoulartB/heronite-addons))
 names each add-on by an address pinned to a commit of this repository and
 its SHA-256, and a change here reaches users only after a pull request
@@ -17,6 +18,21 @@ there is approved.
 | Metadata source | [DLsite](metadata/dlsite) | Doujin games found by their product code. |
 | Metadata source | [VNDB](metadata/vndb) | The Visual Novel Database. |
 | Metadata source | [Wikipedia](metadata/wikipedia) | Descriptions and facts from Wikipedia. |
+| Extension | [Boot Video](extensions/boot-video) | An intro video when Heronite starts, like a console booting up. |
+| Extension | [Library Exporter](extensions/library-exporter) | Your library as a CSV, JSON or HTML file. |
+| Extension | [Steam News](extensions/steam-news) | Your games' latest Steam news on their pages, and an "Updated" badge on the cards. |
+
+## The extensions, as examples
+
+The extensions are also the examples of Heronite's guide to writing one
+([docs/extension/extensions.md](https://github.com/RafaelGoulartB/Heronite/blob/main/docs/extension/extensions.md)).
+Each shows a different part of what an extension can do:
+
+| Extension | What it shows |
+| --- | --- |
+| Library Exporter | A command, a menu item, a dialog, reading the library page by page, saving a file. No network. |
+| Boot Video | Moments (`boot`, `console_enter`): a full-window overlay with a video, a file the user picks, a video in the package's `assets/`. |
+| Steam News | A widget that follows the game in focus, an `http` effect, a card badge from published data, a background check, a `status` setting. |
 
 ## What is here
 
@@ -26,17 +42,20 @@ themes/desktop/packages/  its .heronite-theme package, what Heronite installs
 themes/console/<id>/      a console theme's folder (console-theme.json, preview.webp)
 themes/console/packages/  its .heronite-console-theme package
 metadata/<id>/            a metadata source (source.toml, source.js)
+extensions/<id>/          an extension's folder (extension.toml, main.js, ...)
+extensions/packages/      its .heronite-ext package, what Heronite installs
 ```
 
 ## Changing an add-on
 
 1. Change it and raise its `version`.
-2. A theme: write its package again (the same folder always gives the same
-   bytes):
+2. A theme or an extension: write its package again (the same folder
+   always gives the same bytes):
 
    ```sh
    python3 ../heronite-addons/scripts/addons.py pack themes/desktop/<id> themes/desktop/packages
    python3 ../heronite-addons/scripts/addons.py pack themes/console/<id> themes/console/packages
+   heronite-rs ext pack extensions/<id> extensions/packages
    ```
 
 3. Commit and push, then open a pull request on `heronite-addons` that
@@ -47,17 +66,25 @@ metadata/<id>/            a metadata source (source.toml, source.js)
    ```
 
 Try a desktop theme live with `heronite-rs --theme-dev themes/desktop/<id>`;
-a console theme by dropping its folder on Settings → Console mode; and a
-metadata source with Heronite's `heronite-metadata-ext` example runner.
+a console theme by dropping its folder on Settings → Console mode; a
+metadata source with Heronite's `heronite-metadata-ext` example runner; and
+an extension with `heronite-rs --ext-dev extensions/<id>` (run from its
+folder, reloaded on save; `heronite-rs ext check extensions/<id>` reads it
+as an install does). Files whose name starts with a dot (`.tools/`) are
+left out of a package.
 
 ## Licences
 
 - **Themes**: each theme's folder holds its licence (MIT for all of them
   today). Their previews show game art owned by its publishers; it is not
   covered by the themes' licences.
+- **Extensions**: each extension's folder holds its licence (MIT for all
+  of them today). Boot Video's built-in intro is an original animation
+  (`.tools/render-intro.sh` makes it).
 - **Metadata sources**: GNU GPL 3.0 ([metadata/LICENSE](metadata/LICENSE)),
   as when they lived in Heronite's own repository. DLsite is kept by
   [lurebat](https://github.com/lurebat).
 
 Product names (Steam, Xbox and others) are trademarks of their owners; a
-theme inspired by them is not made or endorsed by them.
+theme inspired by them, or an extension that reads their public data (Steam
+News), is not made or endorsed by them.
