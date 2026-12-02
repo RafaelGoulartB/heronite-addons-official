@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0" stop-color="#0f6f72"/>
+      <stop offset="1" stop-color="#050b0d"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- A sheet of the library: a header row and rows of games -->
+  <rect x="52" y="56" width="136" height="150" rx="14" fill="#eafcfa"/>
+  <rect x="52" y="56" width="136" height="30" rx="14" fill="#0f6f72"/>
+  <rect x="52" y="72" width="136" height="14" fill="#0f6f72"/>
+  <rect x="68" y="102" width="32" height="10" rx="4" fill="#5b7f80"/>
+  <rect x="108" y="102" width="62" height="10" rx="4" fill="#9fd9d4"/>
+  <rect x="68" y="124" width="32" height="10" rx="4" fill="#5b7f80"/>
+  <rect x="108" y="124" width="62" height="10" rx="4" fill="#9fd9d4"/>
+  <rect x="68" y="146" width="32" height="10" rx="4" fill="#5b7f80"/>
+  <rect x="108" y="146" width="62" height="10" rx="4" fill="#9fd9d4"/>
+  <rect x="68" y="168" width="32" height="10" rx="4" fill="#5b7f80"/>
+  <rect x="108" y="168" width="44" height="10" rx="4" fill="#9fd9d4"/>
+  <!-- Saved to a file -->
+  <circle cx="186" cy="184" r="36" fill="#13a39e" stroke="#050b0d" stroke-width="8"/>
+  <path d="M186 164 v30" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  <path d="M173 182 l13 14 13 -14" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M170 204 h32" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+</svg>
