@@ -4,3 +4,5 @@
 *.ttf binary
 *.otf binary
 *.heronite-theme binary
+*.heronite-ext binary
+*.mp4 binary
