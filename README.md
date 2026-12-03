@@ -18,7 +18,7 @@ there is approved.
 | Metadata source | [DLsite](metadata/dlsite) | Doujin games found by their product code. |
 | Metadata source | [VNDB](metadata/vndb) | The Visual Novel Database. |
 | Metadata source | [Wikipedia](metadata/wikipedia) | Descriptions and facts from Wikipedia. |
-| Extension | [Boot Video](extensions/boot-video) | An intro video when Heronite starts, like a console booting up. |
+| Extension | [Boot Video](extensions/boot-video) | A video of yours when Heronite starts, like a console booting up. |
 | Extension | [Library Exporter](extensions/library-exporter) | Your library as a CSV, JSON or HTML file. |
 | Extension | [Steam News](extensions/steam-news) | Your games' latest Steam news on their pages, and an "Updated" badge on the cards. |
 
@@ -31,7 +31,7 @@ Each shows a different part of what an extension can do:
 | Extension | What it shows |
 | --- | --- |
 | Library Exporter | A command, a menu item, a dialog, reading the library page by page, saving a file. No network. |
-| Boot Video | Moments (`boot`, `console_enter`): a full-window overlay with a video, a file the user picks, a video in the package's `assets/`. |
+| Boot Video | Moments (`boot`, `console_enter`) that run only once a setting has a value: a full-window overlay with a video the user picks. |
 | Steam News | A widget that follows the game in focus, an `http` effect, a card badge from published data, a background check, a `status` setting. |
 
 ## What is here
@@ -79,8 +79,7 @@ left out of a package.
   today). Their previews show game art owned by its publishers; it is not
   covered by the themes' licences.
 - **Extensions**: each extension's folder holds its licence (MIT for all
-  of them today). Boot Video's built-in intro is an original animation
-  (`.tools/render-intro.sh` makes it).
+  of them today).
 - **Metadata sources**: GNU GPL 3.0 ([metadata/LICENSE](metadata/LICENSE)),
   as when they lived in Heronite's own repository. DLsite is kept by
   [lurebat](https://github.com/lurebat).

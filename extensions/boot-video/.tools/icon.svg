@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" fill="#14171c"/>
+  <!-- A power ring, open at the top... -->
+  <path d="M164.4 76.8 A70 70 0 1 1 91.6 76.8" fill="none" stroke="#eef1f4" stroke-width="20" stroke-linecap="round"/>
+  <!-- ...with a play mark where its line would be. -->
+  <path d="M114 107 L114 165 L161 136 Z" fill="#3ccfb8" stroke="#3ccfb8" stroke-width="10" stroke-linejoin="round"/>
+</svg>

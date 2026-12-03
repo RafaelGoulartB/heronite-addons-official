@@ -1,23 +1,15 @@
 // Boot Video: answers Heronite's boot moment with a full-window overlay
-// that plays the chosen video (or the built-in intro in console mode),
-// and closes it when the video ends, cannot play, or is skipped.
-
-const BUILT_IN = "ext-asset:boot-console.mp4";
+// that plays the video chosen for that mode, and closes it when the video
+// ends, cannot play, or is skipped.
 
 async function setting(ctx, key) {
   return await ctx.call("settings.get", { key });
 }
 
 // The video for `mode` ("console" or "desktop"): the file chosen in the
-// settings (a handle Heronite granted), else the built-in intro in console
-// mode; null when there is nothing to play.
+// settings (a handle Heronite granted); null when none is chosen.
 async function videoFor(ctx, mode) {
-  if (mode === "console") {
-    if ((await setting(ctx, "playInConsole")) === false) return null;
-    const chosen = await setting(ctx, "consoleVideo");
-    return chosen ? `handle:${chosen}` : BUILT_IN;
-  }
-  const chosen = await setting(ctx, "desktopVideo");
+  const chosen = await setting(ctx, mode === "console" ? "consoleVideo" : "desktopVideo");
   return chosen ? `handle:${chosen}` : null;
 }
 
@@ -28,20 +20,24 @@ export async function onSurface({ surface, phase, props, msg }, ctx) {
     const src = await videoFor(ctx, props?.mode === "console" ? "console" : "desktop");
     if (!src) return { effects: [{ effect: "close" }] };
     const sound = (await setting(ctx, "sound")) !== false;
-    const skippable = (await setting(ctx, "skippable")) !== false;
     return {
       surface: {
+        // Always skippable: a long video never keeps Heronite away.
         kind: "overlay",
-        dismissible: skippable,
-        body: [{ type: "video", id: "intro", src, fit: "cover", muted: !sound, onEnd: "ended" }],
+        dismissible: true,
+        // All of the video, with bars where its shape is not the window's.
+        body: [{ type: "video", id: "intro", src, muted: !sound, onEnd: "ended" }],
       },
     };
   }
 
-  // The video ended or could not play: the app shows.
+  // The video ended or could not play: the app shows (saying why it did
+  // not play, rather than a black flash and nothing).
   if (msg?.action === "ended") {
-    if (msg.error) await ctx.call("log.info", { message: `intro video: ${msg.error}` });
-    return { effects: [{ effect: "close" }] };
+    if (!msg.error) return { effects: [{ effect: "close" }] };
+    await ctx.call("log.info", { message: `intro video: ${msg.error}` });
+    const message = "Boot Video: the video could not play. Is ffmpeg installed, and is the file still there?";
+    return { effects: [{ effect: "toast", message, tone: "warning" }, { effect: "close" }] };
   }
   return {};
 }

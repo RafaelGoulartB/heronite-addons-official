@@ -1,20 +1,20 @@
-# Boot Video: an intro video when Heronite starts, like a console booting up.
-# Console mode plays the built-in intro (or the video you choose); the
-# desktop plays one only when you choose it.
+# Boot Video: a video of yours when Heronite starts, like a console booting
+# up: one for console mode, one for the desktop, each played only once you
+# choose it.
 api = 1
 id = "boot-video"
 name = "Boot Video"
-version = "1.0.1"
+version = "1.0.2"
 author = "Heronite"
 license = "MIT"
 homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/boot-video"
-description = "Plays an intro video when Heronite starts, like a console booting up. Any key, click or controller button skips it."
+description = "Plays a video of yours when Heronite starts, like a console booting up: one for console mode, one for the desktop. Any key or click (or a controller button in console mode) skips it."
 main = "main.js"
 
 # The videos you choose: read only, and only the file you pick.
 [permissions.files]
 pick = [
-  { id = "console-video", kind = "file", access = "read", purpose = "The video played when Heronite starts in console mode" },
+  { id = "console-video", kind = "file", access = "read", purpose = "The video played when Heronite starts in or enters console mode" },
   { id = "desktop-video", kind = "file", access = "read", purpose = "The video played when Heronite starts on the desktop" },
 ]
 
@@ -24,7 +24,7 @@ pick = [
 on = "boot"
 surface = "intro"
 modes = ["console"]
-when_setting = "playInConsole"
+when_setting = "consoleVideo"
 
 [[contributes.moments]]
 on = "boot"
@@ -37,38 +37,27 @@ when_setting = "desktopVideo"
 [[contributes.moments]]
 on = "console_enter"
 surface = "intro"
-when_setting = "playInConsole"
-
-[[settings]]
-key = "playInConsole"
-type = "switch"
-label = "Play when Heronite starts in or enters console mode"
-default = true
+when_setting = "consoleVideo"
 
 [[settings]]
 key = "consoleVideo"
 type = "file"
 label = "Console mode video"
-help = "Leave it empty for the built-in intro."
+help = "Plays when Heronite starts in or enters console mode. Needs ffmpeg."
 pick = "console-video"
-filters = ["mp4", "webm", "mkv"]
+filters = ["mp4", "webm", "mkv", "mov", "m4v"]
 
 [[settings]]
 key = "desktopVideo"
 type = "file"
 label = "Desktop video"
-help = "Plays only when you choose one."
+help = "Plays when Heronite starts on the desktop. Needs ffmpeg."
 pick = "desktop-video"
-filters = ["mp4", "webm", "mkv"]
+filters = ["mp4", "webm", "mkv", "mov", "m4v"]
 
 [[settings]]
 key = "sound"
 type = "switch"
-label = "Play its sound"
-default = true
-
-[[settings]]
-key = "skippable"
-type = "switch"
-label = "Skip with any key, click or controller button"
+label = "Play the video's sound"
+help = "Sound plays on Linux; elsewhere the video plays silent."
 default = true

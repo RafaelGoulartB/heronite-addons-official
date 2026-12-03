@@ -4,26 +4,41 @@
 // current by a background check of a few games at a time.
 //
 // What is kept:
-//   storage.game "news"  a game's last answer, so its page opens at once
+//   storage.game "news"  { v, appId, at, items }: an installed game's last
+//                        answer, so its page opens at once (news kept by an
+//                        older version, another v, is asked again)
 //   storage "checks"     { [gameKey]: { appId, at, last } } of the installed
 //                        games checked: when, and their last update's date
 //   data "updated"       a game's badge (published again at every start)
 //   data "status"        the "Last check" line of the settings
+//
+// Limits it keeps to (see Heronite's guide, "Limits"): a widget's step has
+// 50 ms of work, so a post is cut before it is cleaned; a call has 32
+// requests, so a check asks at most PER_CALL games.
 
 const API = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/";
 /** News asked of Steam, before "only updates" filters them. */
 const FETCH = 8;
+/** Of a post's text, what is cleaned (the snippet keeps 260 characters of it). */
+const RAW_CHARS = 3000;
 /** A page asks Steam again after this. */
 const FRESH_MS = 3 * 3600e3;
-/** The background check asks a game again after this. */
+/** The background check asks a game again after this... */
 const STALE_MS = 12 * 3600e3;
-/** Games one background run checks (at most), and how long it may take. */
-const PER_TICK = 25;
+/** ...and one it could not reach after this. */
+const RETRY_MS = 3600e3;
+/** Games one call checks at most (a call may make 32 requests). */
+const PER_CALL = 25;
+/** How long a background run, and "Check now" (its command has 30 s), may take. */
 const TICK_MS = 240e3;
-/** What "Check now" may take: its command has 30 seconds. */
 const CHECK_NOW_MS = 25e3;
+/** A request's longest wait, and what a check keeps free for its last steps. */
+const REQUEST_MS = 8000;
+const MARGIN_MS = 1500;
 const DAY_MS = 86400e3;
 const PAGE = 500;
+/** The kept news' version: news cleaned by older rules is asked again. */
+const NEWS_V = 2;
 
 const EMPTY = { surface: { kind: "widget", body: [] } };
 
@@ -35,58 +50,82 @@ function newsUrl(appId) {
   return `${API}?${q}`;
 }
 
-/** The answer's news, or `null` when it is not one. */
-function parseNews(body) {
+/**
+ * Steam's answer as news: a list (empty when the app has none Steam will
+ * show: it answers `{}`, with 403 or 404 for tools and apps that are not
+ * public), or `null` when it could not be read (an error worth telling, or
+ * retrying: any other 403, such as a proxy's page, is one).
+ */
+function newsOf(status, body) {
+  if (status !== 200 && status !== 403 && status !== 404) return null;
   let data;
   try {
     data = JSON.parse(body);
   } catch {
     return null;
   }
+  const none = data !== null && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length === 0;
+  if (status !== 200) return none ? [] : null;
   const raw = data?.appnews?.newsitems;
-  if (!Array.isArray(raw)) return null;
+  if (!Array.isArray(raw)) return none ? [] : null;
   return raw.slice(0, FETCH).map((n) => ({
     gid: String(n.gid ?? ""),
-    title: clip(clean(n.title), 110) || "Untitled",
+    title: clip(clean(String(n.title ?? "").slice(0, 300)), 110) || "Untitled",
     date: Number(n.date) || 0,
-    snippet: clip(clean(n.contents), 260),
+    snippet: clip(clean(String(n.contents ?? "").slice(0, RAW_CHARS)), 260),
     update: isUpdate(n),
     url: `https://store.steampowered.com/news/app/${encodeURIComponent(n.appid)}/view/${encodeURIComponent(n.gid)}`,
   }));
 }
 
-/** Patch notes, or a title that reads like an update ("Update 12.5", "Hotfix"). */
+/**
+ * An update of the game people play: Steam's patch notes, or a title that
+ * reads like a release ("Update 12.5", "v1.4.2", "Hotfix"); never a beta or
+ * preview branch's notes.
+ */
 function isUpdate(n) {
-  if (Array.isArray(n.tags) && n.tags.includes("patchnotes")) return true;
+  const tags = Array.isArray(n.tags) ? n.tags : [];
+  // Steam's branch tags ("beta", "betachannel", "public_test"), not words
+  // that hold one ("latest", "contest").
+  if (tags.some((t) => /(?:^|_)(?:beta|preview|test)(?:_|channel|$)/i.test(String(t)))) return false;
+  if (tags.includes("patchnotes")) return true;
   const title = String(n.title ?? "");
-  return /\b(update|patch|hotfix|hot-fix|changelog)\b/i.test(title) || /\bv?\d+\.\d+(\.\d+)*\b/.test(title);
+  return /\b(patch|hotfix|hot-fix|changelog)\b/i.test(title) || /\bupdate\s+v?\d/i.test(title) || /\bv?\d+\.\d+(\.\d+)*\b/.test(title);
 }
 
 /** Steam's BBCode tags (a bracket that is not one stays: "[ MAPS ]"). */
 const TAG = /\[\/?(?:b|i|u|s|strike|spoiler|noparse|url|img|h[1-6]|list|olist|\*|p|quote|code|table|tr|td|th|hr|previewyoutube|video|carousel|expand|dynamiclink|emoticon)(?=[\]= ])[^\]]*\]/gi;
 /** Where a paragraph, a heading or a list item ends. */
 const BREAK = /\[\/?(?:p|\*|h[1-6]|list|olist|quote|code|table|tr)\]|\[hr\]|<\/?(?:p|li|ul|ol|h[1-6]|div)>|<br\s*\/?>/gi;
+/**
+ * What Heronite refuses in a frame: control and invisible characters, and
+ * half an emoji (a lone surrogate, as a raw cut may leave).
+ */
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu;
 
 /**
- * A post's text on one line: markup, images and links taken out, its
- * paragraphs and list items kept apart ("Fixed this · Fixed that").
+ * A post's text on one line: markup, images, links and invisible characters
+ * taken out, its paragraphs and list items kept apart ("Fixed this · Fixed
+ * that").
  */
 function clean(text) {
   const parts = String(text ?? "")
     .replace(/\\([[\]])/g, "$1")
     .replace(BREAK, "\n")
     .replace(TAG, " ")
-    .replace(/\{STEAM_CLAN_IMAGE\}[^\s\]]*/g, " ")
+    .replace(/\{STEAM_CLAN(?:_LOC)?_IMAGE\}[^\s\]]*/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/https?:\/\/\S+/g, " ")
     .split("\n")
-    .map((p) => p.replace(/\s+/g, " ").trim())
+    .map((p) => p.replace(INVISIBLE, " ").replace(/\s+/g, " ").replace(/ ([.,;:!?])/g, "$1").trim())
     .filter(Boolean);
   return parts.reduce((out, p) => (out === "" ? p : /[.!?:;]$/.test(out) ? `${out} ${p}` : `${out} · ${p}`), "");
 }
 
+/** `text` in at most `max` characters, cut between them (never in an emoji). */
 function clip(text, max) {
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+  const cs = Array.from(text);
+  return cs.length > max ? `${cs.slice(0, max - 1).join("").trimEnd()}…` : text;
 }
 
 /** The date (in seconds) of the last update among `items`, 0 if none. */
@@ -122,25 +161,64 @@ async function loadChecks(ctx) {
   return checks && typeof checks === "object" ? checks : {};
 }
 
-/** Every badge again from `checks` (at a start, when the settings change). */
-async function publishAll(ctx, checks, s, now) {
-  for (const [gameKey, c] of Object.entries(checks)) {
-    await setBadge(ctx, gameKey, s.badges && recent(c.last, s.days, now));
-  }
-  await publishStatus(ctx, checks, s, now);
+/**
+ * Changes the saved checks with `edit` (it gets them and changes them in
+ * place), one change at a time: a page and a background check never write
+ * over each other.
+ */
+let checksQueue = Promise.resolve();
+function changeChecks(ctx, edit) {
+  const run = checksQueue.then(async () => {
+    const checks = await loadChecks(ctx);
+    await edit(checks);
+    // A full storage loses the save, not the caller's answer.
+    try {
+      await ctx.call("storage.set", { key: "checks", value: checks });
+    } catch (e) {
+      await ctx.call("log.warn", { message: `keeping the checks: ${e}` });
+    }
+    return checks;
+  });
+  checksQueue = run.catch(() => {});
+  return run;
 }
 
-async function publishStatus(ctx, checks, s, now) {
-  const all = Object.values(checks);
+/** A game's news kept for its page; a full storage only loses the cache. */
+async function keepNews(ctx, gameKey, value) {
+  try {
+    await ctx.call("storage.game.set", { gameKey, key: "news", value: { ...value, v: NEWS_V } });
+  } catch (e) {
+    await ctx.call("log.warn", { message: `keeping the news: ${e}` });
+  }
+}
+
+/** Every badge again from `checks`, without the network. */
+async function publishBadges(ctx, checks, s, now, { onlyOn = false } = {}) {
+  for (const [gameKey, c] of Object.entries(checks)) {
+    const on = s.badges && recent(c.last, s.days, now);
+    // At a start nothing is published yet: only the badges to show.
+    if (on || !onlyOn) await setBadge(ctx, gameKey, on);
+  }
+}
+
+async function publishStatus(ctx, checks, s, now, failed = 0) {
+  const all = Object.values(checks).filter((c) => !c.failed);
   let value;
   if (!s.badges) {
     value = { tone: "muted", text: "Badges are off: news shows on each game's page only." };
   } else if (all.length === 0) {
-    value = { tone: "neutral", text: "Not checked yet: the installed games are checked a few at a time in the background." };
+    // Only failed checks, if any: say so rather than "not checked".
+    const tried = Object.keys(checks).length;
+    const games = tried === 1 ? "1 installed game" : `${tried} installed games`;
+    value =
+      tried > 0
+        ? { tone: "neutral", text: `${games} on Steam could not be reached; ${tried === 1 ? "it is" : "they are"} tried again within the hour.` }
+        : { tone: "neutral", text: "Not checked yet: installed games are checked a few at a time, starting 30 minutes after Heronite starts." };
   } else {
     const updated = all.filter((c) => recent(c.last, s.days, now)).length;
     const games = all.length === 1 ? "1 installed game" : `${all.length} installed games`;
-    value = { tone: updated > 0 ? "info" : "neutral", text: `${games} on Steam checked; ${updated} updated in the last ${s.days} days.` };
+    const missed = failed > 0 ? ` ${failed} could not be reached; they are tried again within the hour.` : "";
+    value = { tone: updated > 0 ? "info" : "neutral", text: `${games} on Steam checked; ${updated} updated in the last ${s.days} days.${missed}` };
   }
   await ctx.call("data.set", { key: "status", value });
 }
@@ -156,88 +234,100 @@ async function installedOnSteam(ctx) {
 }
 
 /**
- * Checks up to `max` installed games within `budgetMs`, the least recently
- * checked first (only those older than STALE_MS unless `force`), and forgets
- * the games no longer installed.
+ * Checks up to PER_CALL installed games within `budgetMs`, the least
+ * recently checked first (only those due unless `force`), and forgets the
+ * games no longer installed. A game Steam could not answer for keeps what
+ * was known and is tried again within the hour.
  */
-async function checkSome(ctx, { max, budgetMs, force }) {
+async function checkSome(ctx, { budgetMs, force }) {
   const started = Date.now();
+  const left = () => budgetMs - (Date.now() - started);
   const s = await readSettings(ctx);
-  const checks = await loadChecks(ctx);
   const games = await installedOnSteam(ctx);
-
-  // Uninstalled since: no badge.
   const installed = new Set(games.map((g) => g.key));
-  for (const key of Object.keys(checks)) {
-    if (!installed.has(key)) {
-      delete checks[key];
-      await setBadge(ctx, key, false);
-    }
-  }
+  const known = await loadChecks(ctx);
 
-  const due = games
+  const waiting = games
     .filter((g) => {
-      const c = checks[g.key];
-      return force || !c || c.appId !== g.steamAppId || started - c.at > STALE_MS;
+      const c = known[g.key];
+      if (force || !c || c.appId !== g.steamAppId) return true;
+      return started - c.at > (c.failed ? RETRY_MS : STALE_MS);
     })
-    .sort((a, b) => (checks[a.key]?.at ?? 0) - (checks[b.key]?.at ?? 0))
-    .slice(0, max);
+    .sort((a, b) => (known[a.key]?.at ?? 0) - (known[b.key]?.at ?? 0));
+  const due = waiting.slice(0, PER_CALL);
 
-  let checked = 0;
+  const results = {};
+  let failed = 0;
   for (const g of due) {
-    if (Date.now() - started > budgetMs) break;
-    const before = checks[g.key];
+    if (left() < REQUEST_MS + MARGIN_MS) break;
     let items = null;
     try {
-      const res = await ctx.call("http.get", { url: newsUrl(g.steamAppId), timeoutMs: 10000 });
-      if (res.status === 200) items = parseNews(res.body);
+      const res = await ctx.call("http.get", { url: newsUrl(g.steamAppId), timeoutMs: REQUEST_MS });
+      items = newsOf(res.status, res.body);
     } catch (e) {
       await ctx.call("log.debug", { message: `${g.title}: ${e}` });
+      // The call's network budget is spent: the rest waits for the next run.
+      if (/budget exceeded/i.test(String(e))) break;
     }
     const now = Date.now();
     if (items) {
-      await ctx.call("storage.game.set", { gameKey: g.key, key: "news", value: { appId: g.steamAppId, at: now, items } });
-      checks[g.key] = { appId: g.steamAppId, at: now, last: lastUpdate(items) };
-      checked += 1;
+      await keepNews(ctx, g.key, { appId: g.steamAppId, at: now, items });
+      results[g.key] = { appId: g.steamAppId, at: now, last: lastUpdate(items) };
     } else {
-      // Not asked again before STALE_MS; what was known stays.
-      checks[g.key] = { appId: g.steamAppId, at: now, last: before?.appId === g.steamAppId ? before.last : 0 };
+      failed += 1;
+      const before = known[g.key];
+      results[g.key] = { appId: g.steamAppId, at: now, last: before?.appId === g.steamAppId ? before.last : 0, failed: true };
     }
-    await setBadge(ctx, g.key, s.badges && recent(checks[g.key].last, s.days, now));
   }
 
-  await saveChecks(ctx, checks);
-  await publishStatus(ctx, checks, s, Date.now());
-  return { checked, due: due.length };
-}
-
-/** `checks` saved, keeping what a game's page wrote meanwhile when newer. */
-async function saveChecks(ctx, checks) {
-  const now = await loadChecks(ctx);
-  for (const [key, c] of Object.entries(now)) {
-    if (checks[key] && c.at > checks[key].at) checks[key] = c;
-  }
-  await ctx.call("storage.set", { key: "checks", value: checks });
+  const checks = await changeChecks(ctx, async (checks) => {
+    for (const key of Object.keys(checks)) {
+      if (!installed.has(key)) {
+        // Uninstalled since: no badge, and its news is not kept.
+        delete checks[key];
+        await setBadge(ctx, key, false);
+        await ctx.call("storage.game.delete", { gameKey: key, key: "news" }).catch(() => {});
+      }
+    }
+    for (const [key, c] of Object.entries(results)) {
+      if (!checks[key] || checks[key].at <= c.at) checks[key] = c;
+    }
+  });
+  // Every badge, so one whose update grew old goes when this runs.
+  const now = Date.now();
+  await publishBadges(ctx, checks, s, now);
+  await publishStatus(ctx, checks, s, now, failed);
+  return { checked: Object.keys(results).length - failed, waiting: waiting.length, failed };
 }
 
 // ------------------------------------------------------------- handlers
 
 export async function onEvent({ name }, ctx) {
   if (name !== "startup" && name !== "settings.changed") return;
-  await publishAll(ctx, await loadChecks(ctx), await readSettings(ctx), Date.now());
+  const s = await readSettings(ctx);
+  const checks = await loadChecks(ctx);
+  const now = Date.now();
+  await publishBadges(ctx, checks, s, now, { onlyOn: name === "startup" });
+  await publishStatus(ctx, checks, s, now);
 }
 
 export async function backgroundTick(_, ctx) {
   if (!(await readSettings(ctx)).badges) return { ok: true };
-  return await checkSome(ctx, { max: PER_TICK, budgetMs: TICK_MS, force: false });
+  return await checkSome(ctx, { budgetMs: TICK_MS, force: false });
 }
 
 // The settings' "Check now".
 export async function onCommand({ command }, ctx) {
   if (command !== "checkNow") return { ok: false };
-  const { checked, due } = await checkSome(ctx, { max: 200, budgetMs: CHECK_NOW_MS, force: true });
-  if (checked < due) {
-    await ctx.call("ui.notify", { message: `Checked ${checked} of ${due} games; the rest are checked in the background.` });
+  if (!(await readSettings(ctx)).badges) {
+    await ctx.call("ui.notify", { message: "Badges are off: turn them on to check the installed games." });
+    return { ok: true };
+  }
+  const { checked, waiting, failed } = await checkSome(ctx, { budgetMs: CHECK_NOW_MS, force: true });
+  if (failed > 0) {
+    await ctx.call("ui.notify", { message: `Checked ${checked} games; ${failed} could not be reached.` });
+  } else if (checked < waiting) {
+    await ctx.call("ui.notify", { message: `Checked ${checked} of ${waiting} games; the others are checked in the background.` });
   }
   return { ok: true };
 }
@@ -251,7 +341,7 @@ export async function onSurface({ surface, phase, props, state, msg }, ctx) {
   const action = msg?.action ?? "";
   // An answer for the game shown (one for a game left behind is dropped).
   if (s.appId && action === `http:${requestId(s.appId)}`) return await received(s, msg, ctx);
-  if (action === "refresh" && s.appId) return asking(s, s.items);
+  if (action === "refresh" && s.appId && !s.loading) return asking(s, s.items);
   return {};
 }
 
@@ -273,8 +363,9 @@ async function open({ target, gameKey }, ctx) {
     installed: game.installed === true,
     opts: await readSettings(ctx),
   };
-  const cached = await ctx.call("storage.game.get", { gameKey, key: "news" });
-  const mine = cached?.appId === s.appId ? cached : null;
+  const cached = s.installed ? await ctx.call("storage.game.get", { gameKey, key: "news" }) : null;
+  // News kept by an older version is asked again, cleaned by today's rules.
+  const mine = cached?.v === NEWS_V && cached.appId === s.appId ? cached : null;
   if (mine && Date.now() - mine.at < FRESH_MS) {
     s.items = mine.items;
     return frame(s);
@@ -294,21 +385,23 @@ function asking(s, items) {
 
 async function received(s, msg, ctx) {
   const next = { ...s, loading: false };
-  const items = msg.ok ? parseNews(msg.body) : null;
+  const items = msg.status ? newsOf(msg.status, msg.body) : null;
   if (!items) {
-    next.error = msg.ok ? "Steam answered something unexpected." : msg.status ? `Steam answered ${msg.status}.` : "Steam could not be reached.";
+    next.error = msg.status ? `Steam answered ${msg.status}.` : "Steam could not be reached.";
     return frame(next);
   }
   next.items = items;
   next.error = null;
-  const now = Date.now();
-  await ctx.call("storage.game.set", { gameKey: s.gameKey, key: "news", value: { appId: s.appId, at: now, items } });
-  // Only installed games carry the badge (as the background check does).
+  // Only installed games are kept and carry the badge (as the background
+  // check does): the cache does not grow with every page opened.
   if (s.installed) {
-    const checks = await loadChecks(ctx);
-    checks[s.gameKey] = { appId: s.appId, at: now, last: lastUpdate(items) };
-    await ctx.call("storage.set", { key: "checks", value: checks });
-    await setBadge(ctx, s.gameKey, s.opts.badges && recent(checks[s.gameKey].last, s.opts.days, now));
+    const now = Date.now();
+    await keepNews(ctx, s.gameKey, { appId: s.appId, at: now, items });
+    const last = lastUpdate(items);
+    await changeChecks(ctx, (checks) => {
+      checks[s.gameKey] = { appId: s.appId, at: now, last };
+    });
+    await setBadge(ctx, s.gameKey, s.opts.badges && recent(last, s.opts.days, now));
   }
   return frame(next);
 }
@@ -331,9 +424,8 @@ function body(s) {
   const shown = (s.items ?? []).filter((n) => !s.opts.onlyUpdates || n.update).slice(0, s.opts.count);
   if (shown.length === 0) {
     if (s.loading) return [muted("Reading the news from Steam…")];
-    if (s.error) {
-      return [muted(`Could not read the news: ${s.error}`), { type: "button", label: "Try again", action: "refresh", variant: "ghost", icon: "refresh" }];
-    }
+    // The refresh beside the title tries again.
+    if (s.error) return [muted(`Could not read the news: ${s.error}`)];
     // Nothing to tell: on a game's page it takes no room.
     if (!s.console) return [];
     return [muted(s.opts.onlyUpdates ? "No updates of this game on Steam lately." : "This game has no news on Steam.")];
