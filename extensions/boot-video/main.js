@@ -1,23 +1,15 @@
 // Boot Video: answers Heronite's boot moment with a full-window overlay
-// that plays the chosen video (or the built-in intro in console mode),
-// and closes it when the video ends, cannot play, or is skipped.
-
-const BUILT_IN = "ext-asset:boot-console.mp4";
+// that plays the video chosen for that mode, and closes it when the video
+// ends, cannot play, or is skipped.
 
 async function setting(ctx, key) {
   return await ctx.call("settings.get", { key });
 }
 
 // The video for `mode` ("console" or "desktop"): the file chosen in the
-// settings (a handle Heronite granted), else the built-in intro in console
-// mode; null when there is nothing to play.
+// settings (a handle Heronite granted); null when none is chosen.
 async function videoFor(ctx, mode) {
-  if (mode === "console") {
-    if ((await setting(ctx, "playInConsole")) === false) return null;
-    const chosen = await setting(ctx, "consoleVideo");
-    return chosen ? `handle:${chosen}` : BUILT_IN;
-  }
-  const chosen = await setting(ctx, "desktopVideo");
+  const chosen = await setting(ctx, mode === "console" ? "consoleVideo" : "desktopVideo");
   return chosen ? `handle:${chosen}` : null;
 }
 
