@@ -4,12 +4,14 @@
 api = 1
 id = "library-exporter"
 name = "Library Exporter"
-version = "1.0.0"
+version = "1.0.1"
 author = "Heronite"
 license = "MIT"
 homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/library-exporter"
 description = "Exports your library to a CSV, JSON or HTML file: titles, stores, platforms, statuses, categories, ratings and play time."
 main = "main.js"
+# Room for a large library: every game is held while the file is written.
+memory = "64MB"
 
 [permissions.library]
 read = ["games", "playtime"]
