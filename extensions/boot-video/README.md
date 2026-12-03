@@ -1,10 +1,10 @@
 # Boot Video
 
 Plays a video of yours when Heronite starts, like a console booting up. The
-window stays black until the video shows, so the app never flashes before
-it; when the video ends (or you press any key, click, or press a controller
-button) the app appears. It comes with no video: nothing plays until you
-choose one.
+window stays black while the video starts (a few seconds at most), so the
+app does not flash before it; when the video ends, or you press any key or click (or a controller
+button in console mode), the app appears. It comes with no video: nothing
+plays until you choose one.
 
 - **Console mode**: the video you choose plays when Heronite starts in
   console mode and whenever it enters console mode.
@@ -14,16 +14,19 @@ choose one.
 
 | Setting | What it does |
 | --- | --- |
-| Console mode video | A video of yours (mp4, webm, mkv); nothing plays in console mode without one. |
+| Console mode video | A video of yours (mp4, webm, mkv, mov, m4v); nothing plays in console mode without one. |
 | Desktop video | A video of yours; nothing plays on the desktop without one. |
-| Play its sound | On by default (sound plays where Heronite can play it). |
-| Skip with any key, click or controller button | On by default. |
+| Play the video's sound | On by default (sound plays on Linux). |
+
+The video is shown whole, with black bars where its shape is not the
+window's, and can always be skipped.
 
 ## What it needs
 
 Heronite plays videos with **ffmpeg**: on Linux it is usually installed (or
-one command away), and Heronite can download one for its trailers. Without
-it the video is skipped and Heronite opens as usual. Sound plays on Linux
+one command away); on Windows, Heronite offers to download it when you
+play a store trailer. Without it, or when the file was moved, Heronite
+opens as usual and says why the video did not play. Sound plays on Linux
 (with PulseAudio or PipeWire); elsewhere the video plays silent.
 
 ## How it works
@@ -34,6 +37,13 @@ surface holding one `video` node. A moment's `when_setting` names the
 video's setting, so Heronite does not even start the extension while no
 video is chosen. It reads only the files you pick, and nothing else; it
 uses no network.
+
+## What changed in 1.0.2
+
+- No built-in video: nothing plays until you choose one, in console mode as
+  on the desktop (the switch for console mode is gone: choosing or clearing
+  the video does it).
+- Always skippable, shown whole, and a notice when the video cannot play.
 
 ```sh
 heronite-rs ext check .          # read it as an install does
