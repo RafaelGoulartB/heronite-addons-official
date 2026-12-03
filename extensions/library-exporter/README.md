@@ -30,7 +30,12 @@ A title that would read as a formula there (starting with `=`, `+`, `-` or
 
 It reads your games and how long you played them, and saves one file where
 you choose each time. It uses no network: nothing leaves your computer. It
-asks for 64 MB of memory, so a large library exports in one go.
+asks for 128 MB of memory, so a large library exports in one go, in a few
+seconds, without slowing Heronite.
+
+One file holds up to 8 MB, which Heronite saves at a time: about 30,000
+games as JSON, 50,000 as HTML and 90,000 as CSV. A library past that is
+told so, not half saved; CSV, or only the installed games, still fits.
 
 ```sh
 heronite-rs ext check .          # read it as an install does
