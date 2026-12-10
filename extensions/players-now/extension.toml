@@ -1,0 +1,25 @@
+# Players Now: how many people are playing a game on Steam right now, on
+# the game's page. Only Steam app ids are sent, to Steam's public API; no
+# account, no key.
+api = 1
+id = "players-now"
+name = "Players Now"
+version = "1.0.0"
+author = "Heronite"
+license = "MIT"
+homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/players-now"
+description = "How many people are playing a game on Steam right now, on the game's page."
+main = "main.js"
+
+[permissions.network]
+hosts = ["api.steampowered.com"]
+rate = "2/s"
+
+[permissions.library]
+read = ["games"]
+
+[[contributes.widgets]]
+id = "players"
+label = "Playing now"
+targets = ["focus", "drawer"]
+surface = "players"
