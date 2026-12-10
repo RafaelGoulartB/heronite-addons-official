@@ -250,7 +250,7 @@ function verdict(result) {
     overall === "below"
       ? `${names(parts.filter((p) => p.grade === "below"))} below the minimum`
       : overall === "min"
-        ? [`${names(parts.filter((p) => p.grade === "min" || p.grade === "under"))} below the recommended`, tryIt.toLowerCase()].filter(Boolean).join(" · ")
+        ? [`${names(parts.filter((p) => p.grade === "min" || p.grade === "under"))} below the recommended`, tryIt && `t${tryIt.slice(1)}`].filter(Boolean).join(" · ")
         : tryIt;
   return {
     type: "row",

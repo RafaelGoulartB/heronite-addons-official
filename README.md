@@ -20,7 +20,7 @@ there is approved.
 | Metadata source | [Wikipedia](metadata/wikipedia) | Descriptions and facts from Wikipedia. |
 | Extension | [Boot Video](extensions/boot-video) | A video of yours when Heronite starts, like a console booting up. |
 | Extension | [Library Exporter](extensions/library-exporter) | Your library as a CSV, JSON or HTML file. |
-| Extension | [PC Check](extensions/pc-check) | A game's system requirements from Steam on its page, and whether this computer meets them. |
+| Extension | [PC Check](extensions/pc-check) | A game's system requirements from Steam on its page. |
 | Extension | [Players Now](extensions/players-now) | How many people are playing a game on Steam right now, on its page. |
 | Extension | [Steam News](extensions/steam-news) | Your games' latest Steam news on their pages, and an "Updated" badge on the cards. |
 

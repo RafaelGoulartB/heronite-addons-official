@@ -91,10 +91,11 @@ export function compare(pc, hw) {
     const [a, b] = [asked(min, "gpu"), asked(rec, "gpu")];
     const [na, nb] = [asked(min, "notes"), asked(rec, "notes")];
     const [need, want] = [a ? gpuNeed(a) : null, b ? gpuNeed(b) : null];
-    const speed = grade(best?.score ?? null, need, want);
-    // Integrated graphics share the system's memory: about 1 GB of it is
-    // what a game asking for "video memory" can count on.
-    const vram = !best ? null : best.integrated ? 1 : best.vramGB > 0 ? best.vramGB : null;
+    // A name that lists several models (Linux's) is graded only where they all agree.
+    const low = grade(best?.score ?? null, need, want);
+    const speed = best && grade(best.top, need, want) !== low ? "unknown" : low;
+    // Integrated graphics use the system's memory: their speed alone counts.
+    const vram = best && !best.integrated && best.vramGB > 0 ? best.vramGB : null;
     const memory = grade(vram, vramNeed(a, na), vramNeed(b, nb));
     const g = worse(speed, memory);
     const first = Array.isArray(hw?.gpus) ? hw.gpus.find((x) => x?.name) : null;
@@ -111,7 +112,7 @@ export function compare(pc, hw) {
   }
 
   const grades = parts.map((p) => p.grade).filter((g) => g !== "unknown");
-  const overall =
+  let overall =
     grades.length === 0
       ? "unknown"
       : grades.includes("below")
@@ -122,6 +123,8 @@ export function compare(pc, hw) {
             ? "rec"
             : "ok";
   const gpu = parts.find((p) => p.key === "gpu");
+  // The game names a card this computer's cannot be compared with: no verdict but a failing one.
+  if (gpu.grade === "unknown" && (gpu.speed.need != null || gpu.speed.want != null) && overall !== "below") overall = "unknown";
   return {
     overall,
     resolution: overall === "below" || overall === "unknown" ? null : resolution(gpu.speed.mine, gpu.speed.need, gpu.speed.want),

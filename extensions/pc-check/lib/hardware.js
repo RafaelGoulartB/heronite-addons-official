@@ -22,7 +22,7 @@ const GPUS = {
   "nv:670": [54, 2], "nv:680": [59, 2], "nv:690": [72, 2], "nv:710": [4, 1], "nv:720": [5, 1], "nv:730": [8, 1],
   "nv:740": [12, 1], "nv:745": [13, 1], "nv:750": [32, 1], "nv:750ti": [36, 2], "nv:760": [49, 2], "nv:770": [61, 2],
   "nv:780": [69, 3], "nv:780ti": [79, 3], "nv:950": [49, 2], "nv:960": [58, 2], "nv:970": [88, 4], "nv:980": [104, 4],
-  "nv:980ti": [128, 6], "nv:1030": [24, 2], "nv:1050": [48, 2], "nv:1050ti": [60, 4], "nv:1060": [100, 6], "nv:1060 3g": [92, 3],
+  "nv:980ti": [128, 6], "nv:1030": [24, 2], "nv:1050": [48, 2], "nv:1050ti": [60, 4], "nv:1650ti": [93, 4], "nv:3050ti": [140, 4], "nv:4050": [200, 6], "nv:1060": [100, 6], "nv:1060 3g": [92, 3],
   "nv:1070": [133, 8], "nv:1070ti": [150, 8], "nv:1080": [163, 8], "nv:1080ti": [208, 11], "nv:1630": [44, 4],
   "nv:1650": [76, 4], "nv:1650s": [104, 4], "nv:1660": [118, 6], "nv:1660s": [134, 6], "nv:1660ti": [136, 6],
   "nv:2050": [70, 4], "nv:2060": [158, 6], "nv:2060s": [178, 8], "nv:2070": [188, 8], "nv:2070s": [213, 8],
@@ -66,7 +66,7 @@ const GPUS = {
   // AMD's integrated graphics, and the Steam Deck's.
   "amd:vega3": [11, 0, 1], "amd:vega6": [17, 0, 1], "amd:vega7": [21, 0, 1], "amd:vega8": [21, 0, 1], "amd:vega10": [24, 0, 1],
   "amd:vega11": [26, 0, 1], "amd:610m": [12, 0, 1], "amd:660m": [40, 0, 1], "amd:680m": [60, 0, 1], "amd:740m": [35, 0, 1],
-  "amd:760m": [60, 0, 1], "amd:780m": [72, 0, 1], "amd:880m": [75, 0, 1], "amd:890m": [90, 0, 1], "amd:8060s": [260, 0, 1],
+  "amd:760m": [60, 0, 1], "amd:780m": [72, 0, 1], "amd:840m": [50, 0, 1], "amd:860m": [65, 0, 1], "amd:880m": [75, 0, 1], "amd:890m": [90, 0, 1], "amd:8060s": [260, 0, 1],
   "amd:deck": [45, 0, 1], "amd:2cu": [10, 0, 1],
 
   // Intel.
@@ -171,7 +171,9 @@ export function gpusIn(text) {
   for (const m of t.matchAll(/\bradeon (\d{3,4}) (m|s)\b/g)) add(`amd:${m[1]}${m[2]}`, m);
   for (const m of t.matchAll(/\b(?:van ?gogh|sephiroth|aerith|custom gpu 0(?:405|932)|steam deck)\b/g)) add("amd:deck", m, false, "Steam Deck graphics");
   // AMD's integrated graphics as Linux's PCI names call them: by the chip.
-  for (const m of t.matchAll(/\b(phoenix[12]?|hawk point|rembrandt|strix(?: point)?|raphael|granite ridge|dragon range|renoir|lucienne|cezanne|barcelo|picasso|raven ridge|raven2?|mendocino)\b/g)) {
+  // Renoir, Cezanne, Lucienne, Barcelo, Picasso and Raven, as pci.ids names them.
+  for (const m of t.matchAll(/\bradeon vega (?:mobile )?series\b/g)) add("amd:vega8", m, false, CHIP_LABELS["amd:vega8"]);
+  for (const m of t.matchAll(/\b(phoenix[12]?|hawk ?point\d?|rembrandt|strix(?: point)?|raphael|granite ridge|dragon range|renoir|lucienne|cezanne|barcelo|picasso|raven ridge|raven2?|mendocino)\b/g)) {
     const chip = m[1];
     const key = chip === "phoenix2"
       ? "amd:740m"
@@ -257,27 +259,45 @@ export function vramNeed(...texts) {
 }
 
 /**
+ * The models a card's name lists: Linux names a chip by all the cards made
+ * of it ("Radeon RX 470/480/570/570X/580/580X/590"), the words before the
+ * first number carried over to the next ones.
+ */
+function modelsOf(name) {
+  const [first, ...rest] = String(name).split("/");
+  // Everything before the first model's number ("Radeon RX " of "Radeon RX 5600 OEM").
+  const lead = /^(.*\D)?\d+\D*$/.exec(first)?.[1] ?? "";
+  return [first, ...rest.map((p) => (/^\s*\d/.test(p) ? `${lead}${p.trim()}` : p))];
+}
+
+/**
  * The fastest card of `gpus` (`system.hardware`'s) that this extension
- * knows: `{ name, score, vramGB, integrated }`, or null. A processor's name
- * that says its graphics ("Ryzen 7 7840U w/ Radeon 780M Graphics") stands
- * for a card named only "Radeon Graphics".
+ * knows: `{ name, score, top, vramGB, integrated }`, or null. `score` is the
+ * weakest model its name may be and `top` the strongest (the same for a
+ * name that says one model). A processor's name that says its graphics
+ * ("Ryzen 7 7840U w/ Radeon 780M Graphics") stands for a card named only
+ * "Radeon Graphics".
  */
 export function bestGpu(gpus, cpuName = "") {
   let best = null;
-  const consider = (name, spec, told) => {
+  const consider = (name, specs, told) => {
+    const weakest = specs.reduce((a, b) => (b.score < a.score ? b : a));
+    const top = Math.max(...specs.map((s) => s.score));
     // An integrated card's own memory is what the firmware set aside: it uses the system's.
-    const vramGB = spec.integrated ? 0 : told >= 0.25 ? told : spec.vramGB;
-    if (!best || spec.score > best.score) best = { name, score: spec.score, vramGB, integrated: spec.integrated };
+    const vramGB = weakest.integrated ? 0 : told >= 0.25 ? told : weakest.vramGB;
+    if (!best || top > best.top) best = { name, score: weakest.score, top, vramGB, integrated: weakest.integrated };
   };
   for (const g of Array.isArray(gpus) ? gpus : []) {
     const name = String(g?.name ?? "");
-    const first = gpusIn(`${g?.vendor ?? ""} ${name}`).find((c) => gpuSpec(c));
-    if (first) consider(first.label ?? name, gpuSpec(first), Number(g?.vramBytes) > 0 ? Number(g.vramBytes) / 2 ** 30 : 0);
+    const found = modelsOf(name)
+      .map((model) => gpusIn(`${g?.vendor ?? ""} ${model}`).find((c) => gpuSpec(c)))
+      .filter(Boolean);
+    if (found.length) consider(found[0].label ?? name, found.map(gpuSpec), Number(g?.vramBytes) > 0 ? Number(g.vramBytes) / 2 ** 30 : 0);
   }
   if (!best) {
     const inCpu = gpusIn(cpuName).find((c) => gpuSpec(c)?.integrated);
     const said = inCpu ? /\b(radeon[\w ]*?graphics|radeon \d{3}m|vega \d+)\b/i.exec(String(cpuName)) : null;
-    if (inCpu) consider(said ? said[1] : "Integrated graphics", gpuSpec(inCpu), 0);
+    if (inCpu) consider(said ? said[1] : "Integrated graphics", [gpuSpec(inCpu)], 0);
   }
   return best;
 }

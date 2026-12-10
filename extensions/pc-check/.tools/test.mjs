@@ -253,3 +253,49 @@ test("the widget, with and without the computer", async () => {
   assert.equal(fast[0].children[0].text, "Minimum only");
   assert.equal(fast[0].children[1].text, "Processor below the recommended · try 1440p, high settings");
 });
+
+test("what the review found", () => {
+  const rows = (gpu, extra = []) => parseBlock(block("Minimum", [["Graphics", gpu], ...extra]));
+  const pc = (gpus) => ({ cpu: { name: "Mystery" }, memoryBytes: 0, gpus });
+  const gpuGrade = (min, rec, gpus) => compare({ minimum: rows(min), recommended: rec ? parseBlock(block("Recommended", [["Graphics", rec]])) : [] }, pc(gpus)).parts[1].grade;
+
+  // Linux names a chip by every card made of it: an RX 580 is not told it is
+  // below a game that names the RX 580; where the models disagree, no grade.
+  const ellesmere = [{ vendor: "AMD", name: "Radeon RX 470/480/570/570X/580/580X/590" }];
+  assert.deepEqual(
+    [bestGpu(ellesmere).score, bestGpu(ellesmere).top],
+    [87, 111],
+  );
+  assert.equal(gpuGrade("GeForce GTX 1060 6GB or Radeon RX 580 8GB", null, ellesmere), "unknown");
+  assert.equal(gpuGrade("GeForce GTX 960", null, ellesmere), "ok");
+  assert.equal(bestGpu([{ vendor: "AMD", name: "Navi 21 [Radeon RX 6800/6800 XT / 6900 XT]" }]).top, 402);
+  const navi10 = [{ vendor: "AMD", name: "Radeon RX 5600 OEM/5600 XT / 5700/5700 XT" }];
+  assert.equal(gpuGrade("GeForce RTX 2060 or Radeon RX 5700", null, navi10), "unknown");
+  assert.equal(gpuGrade("GeForce GTX 1060", "GeForce RTX 2060 or Radeon RX 5700", navi10), "unknown");
+  assert.equal(gpuGrade("GeForce GTX 970", null, navi10), "ok");
+
+  // Integrated graphics are graded by their speed, not by video memory they share.
+  const deck = [{ vendor: "AMD", name: "AMD Custom GPU 0405", vramBytes: 1024 ** 3 }];
+  assert.equal(gpuGrade("GeForce GTX 750 Ti, 2 GB VRAM", null, deck), "ok");
+
+  // The chips pci.ids names without a model.
+  assert.equal(bestGpu([{ vendor: "AMD", name: "Radeon Vega Series / Radeon Vega Mobile Series" }]).name, "Radeon Vega Graphics");
+  assert.equal(bestGpu([{ vendor: "AMD", name: "HawkPoint1" }]).name, "Radeon 780M");
+  assert.deepEqual(
+    ["GeForce RTX 4050 Laptop GPU", "GeForce RTX 3050 Ti Laptop GPU", "GeForce GTX 1650 Ti", "Radeon 860M Graphics"].map((name) => Boolean(bestGpu([{ vendor: "", name }]))),
+    [true, true, true, true],
+  );
+
+  // A card the game names, and one this computer has that cannot be compared: no verdict.
+  const unknownCard = compare(
+    { minimum: rows("GeForce RTX 2060", [["Memory", "8 GB RAM"]]), recommended: [] },
+    { cpu: { name: "Mystery" }, memoryBytes: 32 * 2 ** 30, gpus: [{ vendor: "X", name: "Mystery card" }] },
+  );
+  assert.equal(unknownCard.overall, "unknown");
+  // Still told when something is known to fall short.
+  const short = compare(
+    { minimum: rows("GeForce RTX 2060", [["Memory", "64 GB RAM"]]), recommended: [] },
+    { cpu: { name: "Mystery" }, memoryBytes: 8 * 2 ** 30, gpus: [{ vendor: "X", name: "Mystery card" }] },
+  );
+  assert.equal(short.overall, "below");
+});
