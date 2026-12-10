@@ -20,6 +20,7 @@ there is approved.
 | Metadata source | [Wikipedia](metadata/wikipedia) | Descriptions and facts from Wikipedia. |
 | Extension | [Boot Video](extensions/boot-video) | A video of yours when Heronite starts, like a console booting up. |
 | Extension | [Library Exporter](extensions/library-exporter) | Your library as a CSV, JSON or HTML file. |
+| Extension | [PC Check](extensions/pc-check) | A game's system requirements from Steam on its page. |
 | Extension | [Players Now](extensions/players-now) | How many people are playing a game on Steam right now, on its page. |
 | Extension | [Steam News](extensions/steam-news) | Your games' latest Steam news on their pages, and an "Updated" badge on the cards. |
 
@@ -35,6 +36,7 @@ Each shows a different part of what an extension can do:
 | Players Now | A small widget that follows the game in focus: an answer at once, an `http` effect, an empty frame when there is nothing to show. |
 | Boot Video | Moments (`boot`, `console_enter`) that run only once a setting has a value: a full-window overlay with a video the user picks. |
 | Steam News | A widget that follows the game in focus, an `http` effect, a card badge from published data, a background check, a `status` setting. |
+| PC Check | A host call (`system.hardware`) used where Heronite has it and done without elsewhere, tabs of key and value rows, modules in a `lib/` folder. |
 
 ## What is here
 
@@ -88,4 +90,4 @@ left out of a package.
 
 Product names (Steam, Xbox and others) are trademarks of their owners; a
 theme inspired by them, or an extension that reads their public data (Steam
-News), is not made or endorsed by them.
+News, PC Check), is not made or endorsed by them.
