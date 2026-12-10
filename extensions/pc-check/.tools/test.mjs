@@ -299,3 +299,21 @@ test("what the review found", () => {
   );
   assert.equal(short.overall, "below");
 });
+
+test("what the second review found", () => {
+  const ellesmere = [{ vendor: "AMD", name: "Radeon RX 470/480/570/570X/580/580X/590", vramBytes: 8 * 1024 ** 3 }];
+  // Models that disagree on the speed: no grade, even where the memory is enough.
+  const pc = { minimum: parseBlock(block("Minimum", [["Graphics", "GeForce GTX 1060 (6 GB VRAM) or Radeon RX 580 (8 GB VRAM)"]])), recommended: [] };
+  const r = compare(pc, { cpu: { name: "Mystery" }, memoryBytes: 0, gpus: ellesmere });
+  assert.equal(r.parts[1].grade, "unknown");
+  assert.equal(r.overall, "unknown");
+  // Too little memory is still told.
+  const big = { minimum: parseBlock(block("Minimum", [["Graphics", "GeForce GTX 1060, 12 GB VRAM"]])), recommended: [] };
+  assert.equal(compare(big, { cpu: { name: "Mystery" }, memoryBytes: 0, gpus: ellesmere }).overall, "below");
+  // HawkPoint2 is a Radeon 740M.
+  assert.equal(bestGpu([{ vendor: "AMD", name: "HawkPoint2" }]).name, "Radeon 740M");
+  // A name whose later models carry words of their own.
+  assert.equal(bestGpu([{ vendor: "AMD", name: "Radeon 540/540X/550/550X / RX 540X/550/550X" }]).top, 24);
+  // A card made for laptops only is not scaled down again when its name says so.
+  assert.equal(bestGpu([{ vendor: "NVIDIA", name: "GeForce GTX 1650 Ti Mobile" }]).score, bestGpu([{ vendor: "NVIDIA", name: "GeForce GTX 1650 Ti" }]).score);
+});

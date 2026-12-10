@@ -24,8 +24,11 @@ rate = "1/s"
 [permissions.library]
 read = ["games"]
 
+# On a game's page it goes after Related games until the user moves it
+# (Settings → Appearance → Game sections).
 [[contributes.widgets]]
 id = "requirements"
 label = "System requirements"
 targets = ["focus", "drawer", "console"]
+default_anchor = "after:game.related"
 surface = "requirements"

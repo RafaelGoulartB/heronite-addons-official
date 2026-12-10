@@ -97,7 +97,8 @@ export function compare(pc, hw) {
     // Integrated graphics use the system's memory: their speed alone counts.
     const vram = best && !best.integrated && best.vramGB > 0 ? best.vramGB : null;
     const memory = grade(vram, vramNeed(a, na), vramNeed(b, nb));
-    const g = worse(speed, memory);
+    // A speed that cannot be told is no grade, whatever the memory says (unless it falls short).
+    const g = speed === "unknown" && (need != null || want != null) && memory !== "below" ? "unknown" : worse(speed, memory);
     const first = Array.isArray(hw?.gpus) ? hw.gpus.find((x) => x?.name) : null;
     const name = tidy(best?.name ?? first?.name ?? "");
     const mine = clip(best && best.vramGB > 0 ? `${name} · ${gb(best.vramGB)}` : name || "Unknown", 100);

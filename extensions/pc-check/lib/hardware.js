@@ -9,7 +9,8 @@
 
 // ------------------------------------------------------------ graphics
 
-// key: [index, its memory in GB (0: shares the system's), integrated (1)]
+// key: [index, its memory in GB (0: shares the system's), integrated (1),
+// made for laptops only (1: its index is already a laptop's)]
 const GPUS = {
   // NVIDIA, by model number ("s": Super, "tis": Ti Super).
   "nv:8500": [4, 0.25], "nv:8600": [6, 0.25], "nv:8800": [13, 0.5], "nv:9400": [4, 0.25], "nv:9500": [6, 0.5],
@@ -22,10 +23,10 @@ const GPUS = {
   "nv:670": [54, 2], "nv:680": [59, 2], "nv:690": [72, 2], "nv:710": [4, 1], "nv:720": [5, 1], "nv:730": [8, 1],
   "nv:740": [12, 1], "nv:745": [13, 1], "nv:750": [32, 1], "nv:750ti": [36, 2], "nv:760": [49, 2], "nv:770": [61, 2],
   "nv:780": [69, 3], "nv:780ti": [79, 3], "nv:950": [49, 2], "nv:960": [58, 2], "nv:970": [88, 4], "nv:980": [104, 4],
-  "nv:980ti": [128, 6], "nv:1030": [24, 2], "nv:1050": [48, 2], "nv:1050ti": [60, 4], "nv:1650ti": [93, 4], "nv:3050ti": [140, 4], "nv:4050": [200, 6], "nv:1060": [100, 6], "nv:1060 3g": [92, 3],
+  "nv:980ti": [128, 6], "nv:1030": [24, 2], "nv:1050": [48, 2], "nv:1050ti": [60, 4], "nv:1650ti": [72, 4, 0, 1], "nv:3050ti": [105, 4, 0, 1], "nv:4050": [150, 6, 0, 1], "nv:1060": [100, 6], "nv:1060 3g": [92, 3],
   "nv:1070": [133, 8], "nv:1070ti": [150, 8], "nv:1080": [163, 8], "nv:1080ti": [208, 11], "nv:1630": [44, 4],
   "nv:1650": [76, 4], "nv:1650s": [104, 4], "nv:1660": [118, 6], "nv:1660s": [134, 6], "nv:1660ti": [136, 6],
-  "nv:2050": [70, 4], "nv:2060": [158, 6], "nv:2060s": [178, 8], "nv:2070": [188, 8], "nv:2070s": [213, 8],
+  "nv:2050": [55, 4, 0, 1], "nv:2060": [158, 6], "nv:2060s": [178, 8], "nv:2070": [188, 8], "nv:2070s": [213, 8],
   "nv:2080": [232, 8], "nv:2080s": [245, 8], "nv:2080ti": [288, 11], "nv:3050": [150, 8], "nv:3060": [200, 12],
   "nv:3060ti": [248, 8], "nv:3070": [278, 8], "nv:3070ti": [296, 8], "nv:3080": [338, 10], "nv:3080ti": [372, 12],
   "nv:3090": [388, 24], "nv:3090ti": [418, 24], "nv:4060": [228, 8], "nv:4060ti": [276, 8], "nv:4070": [346, 12],
@@ -175,7 +176,7 @@ export function gpusIn(text) {
   for (const m of t.matchAll(/\bradeon vega (?:mobile )?series\b/g)) add("amd:vega8", m, false, CHIP_LABELS["amd:vega8"]);
   for (const m of t.matchAll(/\b(phoenix[12]?|hawk ?point\d?|rembrandt|strix(?: point)?|raphael|granite ridge|dragon range|renoir|lucienne|cezanne|barcelo|picasso|raven ridge|raven2?|mendocino)\b/g)) {
     const chip = m[1];
-    const key = chip === "phoenix2"
+    const key = /^(phoenix2|hawk ?point2)$/.test(chip)
       ? "amd:740m"
       : /^(phoenix|hawk)/.test(chip)
         ? "amd:780m"
@@ -221,7 +222,7 @@ function gpuSpec(g) {
     mobile = true;
   }
   if (!spec) return null;
-  return { score: spec[0] * (mobile ? MOBILE : 1), vramGB: spec[1], integrated: spec[2] === 1 };
+  return { score: spec[0] * (mobile && spec[3] !== 1 ? MOBILE : 1), vramGB: spec[1], integrated: spec[2] === 1 };
 }
 
 /** The weakest card `text` names (what the game asks for at least), or null. */
@@ -264,10 +265,15 @@ export function vramNeed(...texts) {
  * first number carried over to the next ones.
  */
 function modelsOf(name) {
-  const [first, ...rest] = String(name).split("/");
-  // Everything before the first model's number ("Radeon RX " of "Radeon RX 5600 OEM").
-  const lead = /^(.*\D)?\d+\D*$/.exec(first)?.[1] ?? "";
-  return [first, ...rest.map((p) => (/^\s*\d/.test(p) ? `${lead}${p.trim()}` : p))];
+  let lead = "";
+  return String(name)
+    .split("/")
+    .map((part) => {
+      if (/^\s*\d/.test(part)) return `${lead}${part.trim()}`;
+      // The words before this model's number ("Radeon RX " of "Radeon RX 5600 OEM") go on to the next.
+      lead = /^(.*\D)?\d+\D*$/.exec(part)?.[1] ?? lead;
+      return part;
+    });
 }
 
 /**
