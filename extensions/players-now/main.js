@@ -126,8 +126,17 @@ function bodyOf(s) {
     // Steam keeps no count for this app.
     return [];
   }
-  // One plain line, like the rows of the game's facts.
-  const out = [{ type: "kv", items: [{ label: "Players on Steam", value: thousands(s.count) }] }];
+  // One plain line: "31,533 playing on Steam now".
+  const out = [
+    {
+      type: "row",
+      gap: "tight",
+      children: [
+        { type: "text", text: thousands(s.count), bold: true },
+        { type: "text", text: "playing on Steam now", tone: "muted" },
+      ],
+    },
+  ];
   if (s.error) out.push(muted(`Could not refresh: ${s.error}`));
   return out;
 }
