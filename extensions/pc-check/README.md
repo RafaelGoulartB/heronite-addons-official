@@ -28,9 +28,9 @@ meets the requirements:
 - in the requirements, what this computer falls short of in color, and a
   **This PC** tab with its processor, graphics card, memory and system.
 
-That version asks for the permission, and Heronite shows it before it
-installs: "Reads what this computer is". Until then, and on older
-Heronite, PC Check shows the requirements alone.
+It asks for that permission, and Heronite shows it before it installs:
+"Reads what this computer is". PC Check 1.0.0, for Heronite 2.1 and older,
+shows the requirements alone.
 
 The comparison is an estimate. PC Check knows the processors and graphics
 cards of the last fifteen years or so by their family and generation, and
