@@ -20,6 +20,7 @@ there is approved.
 | Metadata source | [Wikipedia](metadata/wikipedia) | Descriptions and facts from Wikipedia. |
 | Extension | [Boot Video](extensions/boot-video) | A video of yours when Heronite starts, like a console booting up. |
 | Extension | [Library Exporter](extensions/library-exporter) | Your library as a CSV, JSON or HTML file. |
+| Extension | [Players Now](extensions/players-now) | How many people are playing a game on Steam right now, on its page. |
 | Extension | [Steam News](extensions/steam-news) | Your games' latest Steam news on their pages, and an "Updated" badge on the cards. |
 
 ## The extensions, as examples
@@ -31,6 +32,7 @@ Each shows a different part of what an extension can do:
 | Extension | What it shows |
 | --- | --- |
 | Library Exporter | A command, a menu item, a dialog, reading the library page by page, saving a file. No network. |
+| Players Now | A small widget that follows the game in focus: an answer at once, an `http` effect, an empty frame when there is nothing to show. |
 | Boot Video | Moments (`boot`, `console_enter`) that run only once a setting has a value: a full-window overlay with a video the user picks. |
 | Steam News | A widget that follows the game in focus, an `http` effect, a card badge from published data, a background check, a `status` setting. |
 
