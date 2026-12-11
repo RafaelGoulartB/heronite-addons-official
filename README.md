@@ -16,6 +16,7 @@ there is approved.
 | Console theme | [Dusk Shelves](themes/console/dusk-shelves) | Shelves of covers over each game's art, in amber and plum. A small example of a console theme package. |
 | Console theme | [Green Arc](themes/console/green-arc) | Covers on a curved arc with a silver name plate, inspired by the Xbox 360 game library. |
 | Metadata source | [DLsite](metadata/dlsite) | Doujin games found by their product code. |
+| Metadata source | [PlayStation Store](metadata/psn) | PS4 and PS5 games from the store: details, covers, background and logo. |
 | Metadata source | [VNDB](metadata/vndb) | The Visual Novel Database. |
 | Metadata source | [Wikipedia](metadata/wikipedia) | Descriptions and facts from Wikipedia. |
 | Extension | [Boot Video](extensions/boot-video) | A video of yours when Heronite starts, like a console booting up. |
@@ -88,6 +89,7 @@ left out of a package.
   as when they lived in Heronite's own repository. DLsite is kept by
   [lurebat](https://github.com/lurebat).
 
-Product names (Steam, Xbox and others) are trademarks of their owners; a
-theme inspired by them, or an extension that reads their public data (Steam
-News, PC Check), is not made or endorsed by them.
+Product names (Steam, Xbox, PlayStation and others) are trademarks of their
+owners; a theme inspired by them, or an extension or source that reads
+their public data (Steam News, PC Check, PlayStation Store), is not made or
+endorsed by them.

@@ -1,0 +1,60 @@
+# The PlayStation Store as a metadata source, unofficially: PS4 and PS5
+# games, found by name with the store's own search and read from their
+# product pages.
+id = "psn"
+name = "PlayStation Store"
+version = "1.0.0"
+api = 1
+author = "Heronite"
+homepage = "https://store.playstation.com"
+kind = "details"
+description = "Unofficial, not affiliated with Sony: reads the PlayStation Store's search and product pages, which may change or stop. PS4 and PS5 games found by name: description, PlayStation release date, publisher, genres, age rating, and the store's covers, background and logo."
+
+[provides]
+fields = ["description", "releaseDate", "publishers", "genres", "platforms", "criticScore", "ageRatings", "cover", "coverSquare", "coverWide", "hero", "logo"]
+
+[applies]
+to = "all"
+asked = "fallback"
+
+[network]
+# The store's search, and its product pages.
+hosts = ["web.np.playstation.com", "store.playstation.com"]
+# Covers, backgrounds and logos.
+images = ["image.api.playstation.com"]
+# A scraper of a shop that offers no API to others: one request a second.
+# A lookup is two requests (the search, then the product's page).
+rate = "1/s"
+
+[[settings]]
+key = "region"
+label = "Store"
+type = "select"
+options = [
+  { value = "auto", label = "By the interface language" },
+  { value = "en-us", label = "United States (English)" },
+  { value = "en-gb", label = "United Kingdom (English)" },
+  { value = "en-au", label = "Australia (English)" },
+  { value = "pt-br", label = "Brasil (Português)" },
+  { value = "pt-pt", label = "Portugal (Português)" },
+  { value = "es-es", label = "España (Español)" },
+  { value = "es-mx", label = "México (Español)" },
+  { value = "fr-fr", label = "France (Français)" },
+  { value = "de-de", label = "Deutschland (Deutsch)" },
+  { value = "it-it", label = "Italia (Italiano)" },
+  { value = "tr-tr", label = "Türkiye (Türkçe)" },
+  { value = "ru-ua", label = "Украина (Русский)" },
+  { value = "ja-jp", label = "日本 (日本語)" },
+  { value = "ko-kr", label = "한국 (한국어)" },
+  { value = "zh-hans-hk", label = "香港 (简体中文)" },
+  { value = "zh-hant-tw", label = "台灣 (繁體中文)" },
+]
+default = "auto"
+help = "Names, descriptions, genres and the age rating come from this store."
+
+[[settings]]
+key = "playersScore"
+label = "Use the players' rating as the score"
+type = "switch"
+default = false
+help = "The store's stars (0 to 5) as a score out of 100. They are players' votes, not critics' reviews."
