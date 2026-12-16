@@ -1,19 +1,18 @@
 # PC Check: a game's system requirements, from its Steam page, on the
-# game's page (and in console mode). Only Steam app ids are sent, to Steam's
-# public store API; no account, no key.
+# game's page (and in console mode), and whether this computer meets them.
+# Only Steam app ids are sent, to Steam's public store API; no account, no
+# key. What it reads of the computer never leaves it.
 #
-# Where Heronite lets extensions read what the computer is, PC Check 1.1
-# asks for it ([permissions.system] hardware = true) and also says whether
-# this computer meets the requirements. Heronite 2.1 and older refuse that
-# key, so this version leaves it out: it shows the requirements alone.
+# Needs the Heronite release after 2.1 ([permissions.system]); 1.0.0 is
+# the version for older ones.
 api = 1
 id = "pc-check"
 name = "PC Check"
-version = "1.0.0"
+version = "1.1.0"
 author = "Heronite"
 license = "MIT"
 homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/pc-check"
-description = "A game's system requirements from its Steam page, on the game's page: minimum, recommended and SteamOS + Linux."
+description = "A game's system requirements from its Steam page, on the game's page, and whether this computer meets them, with a resolution to start from."
 main = "main.js"
 
 # Steam's store answers about 200 requests every 5 minutes.
@@ -23,6 +22,11 @@ rate = "1/s"
 
 [permissions.library]
 read = ["games"]
+
+# What this computer is (processor, memory, graphics cards, system), to
+# compare it with the requirements.
+[permissions.system]
+hardware = true
 
 # On a game's page it goes after Related games until the user moves it
 # (Settings → Appearance → Game sections).
