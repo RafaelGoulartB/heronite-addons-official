@@ -1,0 +1,110 @@
+# PlayStation Library: the PS4 and PS5 games an account played, with their
+# play time, last play and trophies, in the library beside the other
+# stores. Read-only and unofficial: it signs in on Sony's own page, reads
+# the lists the PlayStation App reads, and starts, buys or changes nothing.
+api = 1
+id = "psn-library"
+name = "PlayStation Library"
+version = "1.0.0"
+author = "Heronite"
+license = "MIT"
+homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/psn-library"
+description = "Unofficial, not affiliated with Sony: the PS4 and PS5 games you played, with their play time, last play and trophies, in your library. Read-only: the games are listed, not started."
+main = "main.js"
+
+# The line under "Last sync" in the settings is published again when
+# Heronite starts, and when the settings change.
+[activation]
+on = ["startup", "event:settings.changed"]
+
+[permissions.network]
+# The sign-in's token, and the lists of games and trophies.
+hosts = ["ca.account.sony.com", "m.np.playstation.com"]
+# An account's lists allow some 300 requests in 15 minutes; the script
+# counts them and stops before that.
+rate = "1/s"
+
+[permissions.auth]
+# The tokens the sign-in gives, kept in the system's keyring.
+secrets = true
+# Sony's own sign-in page, in a window of Heronite's: its cookies stay with
+# Heronite and go only to `session_for`. The script never sees a password
+# or a cookie.
+web_login = [
+  { id = "psn", start = "https://web.np.playstation.com/api/session/v1/signin?redirect_uri=https%3A%2F%2Fio.playstation.com%2Fcentral%2Fauth%2Flogin%3FpostSignInURL%3Dhttps%3A%2F%2Fwww.playstation.com%2F%26cancelURL%3Dhttps%3A%2F%2Fwww.playstation.com%2F&smcid=web%3Apdc", done = "https://www.playstation.com/", session_for = "ca.account.sony.com" },
+]
+
+[permissions.library]
+read = ["games"]
+# Trophies, for games that have no achievements of their own.
+write = ["achievements"]
+store = true
+
+# Play time and trophies of what was played on the console since.
+[permissions.background]
+every = "3h"
+
+[library]
+store = "psn"
+name = "PlayStation"
+# The console's count wins when it is more than what the library has.
+playtime = "raise"
+
+# The line under "Last sync" in the settings.
+[[data]]
+key = "status"
+scope = "global"
+type = "status"
+
+[[contributes.commands]]
+id = "sync"
+label = "PlayStation: sync library"
+icon = "sync"
+
+[[contributes.commands]]
+id = "open"
+label = "PlayStation: account and sync"
+icon = "gamepad"
+
+[[contributes.nav_pages]]
+id = "account"
+label = "PlayStation"
+icon = "gamepad"
+surface = "account"
+
+[[settings]]
+key = "lastSync"
+type = "status"
+label = "Last sync"
+bind = "data:status"
+
+[[settings]]
+key = "open"
+type = "button"
+label = "Account and sync"
+action = "open"
+
+[[settings]]
+key = "trophies"
+type = "switch"
+label = "Bring the trophies"
+help = "As achievements of each game. A game takes two or three requests, so a large library is read a few games at a time."
+default = true
+
+[[settings]]
+key = "background"
+type = "switch"
+label = "Sync by itself every few hours"
+help = "While Heronite is open. Off: only when you ask."
+default = true
+
+[translations.pt-BR]
+"Unofficial, not affiliated with Sony: the PS4 and PS5 games you played, with their play time, last play and trophies, in your library. Read-only: the games are listed, not started." = "Não oficial, sem vínculo com a Sony: os jogos de PS4 e PS5 que você jogou, com tempo de jogo, última vez jogado e troféus, na sua biblioteca. Só leitura: os jogos são listados, não iniciados."
+"PlayStation: sync library" = "PlayStation: sincronizar biblioteca"
+"PlayStation: account and sync" = "PlayStation: conta e sincronização"
+"Last sync" = "Última sincronização"
+"Account and sync" = "Conta e sincronização"
+"Bring the trophies" = "Trazer os troféus"
+"As achievements of each game. A game takes two or three requests, so a large library is read a few games at a time." = "Como conquistas de cada jogo. Um jogo leva duas ou três requisições, então uma biblioteca grande é lida aos poucos."
+"Sync by itself every few hours" = "Sincronizar sozinho a cada poucas horas"
+"While Heronite is open. Off: only when you ask." = "Enquanto o Heronite está aberto. Desligado: só quando você pedir."
