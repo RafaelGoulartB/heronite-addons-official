@@ -1,0 +1,151 @@
+# Viewer Mode: Heronite as a catalogue of the games you own, with nothing to
+# press by mistake. While it is on, Play, Install and Uninstall are gone
+# from every screen, and a launch started another way is stopped. Nothing is
+# read from the library and nothing leaves the computer.
+api = 1
+id = "viewer-mode"
+name = "Viewer Mode"
+version = "1.0.0"
+author = "Heronite"
+license = "MIT"
+homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/viewer-mode"
+description = "Shows your library without Play, Install or Uninstall: a catalogue of the games you own, for a computer you do not play on. A shortcut turns it on and off."
+main = "main.js"
+
+# What is hidden is published again when Heronite starts, and when the
+# settings change.
+[activation]
+on = ["startup", "event:settings.changed"]
+
+# Hiding is a matter of looks: a launch from the command line, a shortcut
+# on the desktop or another extension is stopped here (a veto is asked
+# through the launch hook, so it needs both).
+[permissions.launch]
+hook = true
+veto = true
+
+# Whether viewer mode is on, and which of its optional parts are hidden.
+# `sync`: Heronite keeps them and publishes them again as it starts, before
+# this script runs (`startup` comes 20 seconds after the library), so Play
+# is hidden from the first frame.
+[[data]]
+key = "on"
+scope = "global"
+type = "bool"
+sync = true
+
+[[data]]
+key = "uninstall"
+scope = "global"
+type = "bool"
+sync = true
+
+[[data]]
+key = "downloads"
+scope = "global"
+type = "bool"
+sync = true
+
+[[data]]
+key = "tools"
+scope = "global"
+type = "bool"
+sync = true
+
+# The line at the top of the settings.
+[[data]]
+key = "status"
+scope = "global"
+type = "status"
+
+[[contributes.commands]]
+id = "toggle"
+label = "Viewer mode: turn on or off"
+icon = "eye"
+
+[[contributes.keybindings]]
+command = "toggle"
+key = "ctrl+alt+v"
+
+# An eye in the header while it is on: why Play is missing, and the way back.
+[[contributes.header_actions]]
+id = "viewer"
+label = "Viewer mode is on: click to turn it off"
+icon = "eye"
+command = "toggle"
+when = "data.on"
+
+[[contributes.hide]]
+target = "action.play"
+when = "data.on"
+
+[[contributes.hide]]
+target = "action.install"
+when = "data.on"
+
+[[contributes.hide]]
+target = "action.uninstall"
+when = "data.uninstall"
+
+[[contributes.hide]]
+target = "nav.downloads"
+when = "data.downloads"
+
+[[contributes.hide]]
+target = "nav.wine"
+when = "data.tools"
+
+[[contributes.hide]]
+target = "nav.emulators"
+when = "data.tools"
+
+[[settings]]
+key = "state"
+type = "status"
+label = "Viewer mode"
+bind = "data:status"
+
+[[settings]]
+key = "toggle"
+type = "button"
+label = "Turn on or off"
+action = "toggle"
+
+[[settings]]
+key = "hideUninstall"
+type = "switch"
+label = "Hide Uninstall too"
+help = "For a computer with games installed that should stay as they are."
+default = true
+
+[[settings]]
+key = "hideDownloads"
+type = "switch"
+label = "Hide the Downloads page"
+default = true
+
+[[settings]]
+key = "hideTools"
+type = "switch"
+label = "Hide the Wine Manager and Emulators pages"
+default = false
+
+[[settings]]
+key = "blockLaunch"
+type = "switch"
+label = "Stop games started another way"
+help = "A launch from the command line, a desktop shortcut or another extension is stopped while viewer mode is on."
+default = true
+
+[translations.pt-BR]
+"Shows your library without Play, Install or Uninstall: a catalogue of the games you own, for a computer you do not play on. A shortcut turns it on and off." = "Mostra sua biblioteca sem Jogar, Instalar ou Desinstalar: um catálogo dos jogos que você tem, para um computador em que você não joga. Um atalho liga e desliga."
+"Viewer mode: turn on or off" = "Modo visualizador: ligar ou desligar"
+"Viewer mode is on: click to turn it off" = "O modo visualizador está ligado: clique para desligar"
+"Viewer mode" = "Modo visualizador"
+"Turn on or off" = "Ligar ou desligar"
+"Hide Uninstall too" = "Esconder também Desinstalar"
+"For a computer with games installed that should stay as they are." = "Para um computador com jogos instalados que devem ficar como estão."
+"Hide the Downloads page" = "Esconder a página Downloads"
+"Hide the Wine Manager and Emulators pages" = "Esconder as páginas Gerenciador do Wine e Emuladores"
+"Stop games started another way" = "Parar jogos iniciados de outra forma"
+"A launch from the command line, a desktop shortcut or another extension is stopped while viewer mode is on." = "Um jogo iniciado pela linha de comando, por um atalho da área de trabalho ou por outra extensão é parado enquanto o modo visualizador está ligado."

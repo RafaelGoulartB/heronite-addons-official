@@ -24,6 +24,7 @@ there is approved.
 | Extension | [PC Check](extensions/pc-check) | A game's system requirements from Steam on its page, and whether this computer meets them. |
 | Extension | [Players Now](extensions/players-now) | How many people are playing a game on Steam right now, on its page. |
 | Extension | [Steam News](extensions/steam-news) | Your games' latest Steam news on their pages, and an "Updated" badge on the cards. |
+| Extension | [Viewer Mode](extensions/viewer-mode) | Your library without Play, Install or Uninstall: a catalogue for a computer you do not play on. |
 
 ## The extensions, as examples
 
@@ -37,6 +38,7 @@ Each shows a different part of what an extension can do:
 | Players Now | A small widget that follows the game in focus: an answer at once, an `http` effect, an empty frame when there is nothing to show. |
 | Boot Video | Moments (`boot`, `console_enter`) that run only once a setting has a value: a full-window overlay with a video the user picks. |
 | Steam News | A widget that follows the game in focus, an `http` effect, a card badge from published data, a background check, a `status` setting. |
+| Viewer Mode | Hiding parts of Heronite from published values (`[[contributes.hide]]`), `sync` keys that are there before the script runs, a keyboard shortcut, a launch veto, texts in two languages. |
 | PC Check | A host call (`system.hardware`) used where Heronite has it and done without elsewhere, tabs of key and value rows, modules in a `lib/` folder. |
 
 ## What is here
