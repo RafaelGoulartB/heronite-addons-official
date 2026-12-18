@@ -16,7 +16,7 @@ with no video: nothing plays until you choose one.
 | --- | --- |
 | Console mode video | A video of yours (mp4, webm, mkv, mov, m4v); nothing plays in console mode without one. |
 | Desktop video | A video of yours (mp4, webm, mkv, mov, m4v); nothing plays on the desktop without one. |
-| Play the video's sound | On by default (sound plays on Linux). |
+| Play the video's sound | On by default (sound plays on Linux, and on Windows with a Heronite newer than 2.2.0). |
 
 The video is shown whole, with black bars where its shape is not the
 window's, and can always be skipped.
@@ -27,7 +27,9 @@ Heronite plays videos with **ffmpeg**: on Linux it is usually installed (or
 one command away); on Windows, Heronite offers to download it when you
 play a store trailer. Without it, or when the file was moved, Heronite
 opens as usual and says why the video did not play. Sound plays on Linux
-(with PulseAudio or PipeWire); elsewhere the video plays silent.
+(with PulseAudio or PipeWire) and on Windows. On Windows it needs a
+Heronite newer than 2.2.0; with 2.2.0 or older, the video plays silent
+there.
 
 ## How it works
 
@@ -43,9 +45,8 @@ heronite-rs ext check .          # read it as an install does
 heronite-rs --ext-dev .          # run it from this folder
 ```
 
-## What changed in 1.0.2
+## What changed in 1.0.3
 
-- No built-in video: nothing plays until you choose one, in console mode as
-  on the desktop (the switch for console mode is gone: choosing or clearing
-  the video does it).
-- Always skippable, shown whole, and a notice when the video cannot play.
+- Sound on Windows too, with a Heronite newer than 2.2.0 (with 2.2.0 or
+  older, the video plays silent there). Only the texts changed: the
+  extension already asked for the sound.
