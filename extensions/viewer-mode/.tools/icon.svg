@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%">
+      <stop offset="0" stop-color="#0f4a4a"/>
+      <stop offset="1" stop-color="#0a1d20"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- A shelf of covers: the library, to look at. -->
+  <rect x="52" y="56" width="136" height="150" rx="10" fill="#e9fbfb"/>
+  <path d="M52 66 a10 10 0 0 1 10 -10 h116 a10 10 0 0 1 10 10 v20 h-136 z" fill="#167a7c"/>
+  <rect x="66" y="100" width="30" height="40" rx="4" fill="#9fdcd9"/>
+  <rect x="105" y="100" width="30" height="40" rx="4" fill="#5f8f90"/>
+  <rect x="144" y="100" width="30" height="40" rx="4" fill="#9fdcd9"/>
+  <rect x="66" y="150" width="30" height="40" rx="4" fill="#5f8f90"/>
+  <rect x="105" y="150" width="30" height="40" rx="4" fill="#9fdcd9"/>
+  <!-- An eye: viewer mode. -->
+  <circle cx="186" cy="184" r="40" fill="#0a1d20"/>
+  <circle cx="186" cy="184" r="32" fill="#18a7a5"/>
+  <path d="M164 184 q22 -22 44 0 q-22 22 -44 0 z" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="186" cy="184" r="6.5" fill="#ffffff"/>
+</svg>
