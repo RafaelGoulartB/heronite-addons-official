@@ -1,8 +1,13 @@
 import { scores, band } from "./scores.js";
 
 const muted = text => ({ type: "text", text, size: "sm", tone: "muted" });
-const row = (...children) => ({ type: "row", wrap: true, children });
-const badge = (text, n) => ({ type: "badge", text, tone: n >= 75 ? "success" : n >= 50 ? "warning" : "danger" });
+const row = (...children) => ({ type: "row", children });
+const tight = (...children) => ({ ...row(...children), gap: "tight" });
+const stack = (...children) => ({ type: "stack", gap: "tight", children });
+const bold = text => ({ type: "text", text, bold: true });
+const icon = (name, preferred) => ({ type: "icon", name, preferred, size: "sm", tone: "muted" });
+const tone = n => n >= 75 ? "success" : n >= 50 ? "warning" : "danger";
+const badge = (text, n) => ({ type: "badge", size: "lg", text, tone: n == null ? "muted" : tone(n) });
 const button = (action, label, icon, disabled = false) => ({ type: "button", action, label, icon, disabled });
 const number = (n, pt) => String(n).replace(".", pt ? "," : ".");
 const names = { steam: "Steam", recent: "Steam", metacritic: "Metacritic", gog: "GOG", epic: "Epic Games", igdb: "IGDB" };
@@ -14,39 +19,77 @@ const labels = {
   "Very Negative": "Muito negativas", "Overwhelmingly Negative": "Extremamente negativas",
 };
 
+const symbols = {
+  steam: "brand-steam", metacritic: "brand-metacritic", igdb: "brand-igdb",
+  gog: "brand-gog", epic: "brand-epic-games", manual: "edit", library: "library",
+};
+
 function review(r, pt, critic) {
   const score = r.scale ? number(Math.round(r.score * r.scale) / 100, pt) + "/" + r.scale : Math.round(r.score) + (r.percent ? "%" : "");
-  const label = r.label ? (pt && labels[r.label]) || r.label : band(r.score, pt);
-  const tone = r.score >= 75 ? "success" : r.score >= 50 ? "warning" : "danger";
-  const source = critic ? r.name + (pt ? " · Crítica" : " · Critics")
-    : r.recent ? (pt ? "Steam · Últimos 30 dias" : "Steam · Last 30 days")
-    : r.percent ? (pt ? "Steam · Geral" : "Steam · All time")
-    : r.name + (pt ? " · Jogadores" : " · Players");
-  return { type: "stat", label: source, value: score, detail: label, tone };
+  const verdict = r.label ? (pt && labels[r.label]) || r.label : band(r.score, pt);
+  const period = r.recent ? (pt ? "Últimos 30 dias" : "Last 30 days") : (pt ? "Geral" : "All time");
+  const title = r.percent ? period + " – " + verdict : verdict;
+  const detail = [];
+  if (r.count) {
+    const count = String(r.count).replace(/\B(?=(\d{3})+(?!\d))/g, pt ? "." : ",");
+    const unit = r.count === 1 ? (pt ? "avaliação" : "review") : (pt ? "avaliações" : "reviews");
+    detail.push(muted(count + " " + unit));
+  }
+  if (r.url) {
+    if (detail.length) detail.push(muted("·"));
+    detail.push({ type: "link", label: pt ? "Ver avaliações" : "View reviews", url: r.url, icon: "external-link" });
+  }
+  const info = stack(tight(icon(critic ? "award" : "gamepad", symbols[r.source]), bold(title)));
+  if (detail.length) info.children.push({ ...tight(...detail), wrap: true });
+  return row(info, badge(score, r.score));
 }
 
-function reviewLink(r, pt) {
-  const count = r.count ? String(r.count).replace(/\B(?=(\d{3})+(?!\d))/g, pt ? "." : ",") : null;
-  const label = count ? r.name + " · " + count + (pt ? " avaliações" : " reviews") : r.name;
-  return r.url ? { type: "link", url: r.url, icon: "external-link", label } : muted(label);
+// One selector per audience. Both Steam periods belong to the same tab.
+function group(s, name, rows) {
+  const pt = s.opts.pt;
+  const critic = name === "critics";
+  const title = critic ? (pt ? "Crítica" : "Critic reviews") : (pt ? "Jogadores" : "Player reviews");
+  const sources = new Map(rows.map(r => [r.source, r.name]));
+  const selected = s.selected?.[name];
+  const value = sources.has(selected) ? selected : rows[0].source;
+  const header = row(stack({ ...bold(title), size: "lg" }), {
+    type: "segmented", variant: "compact", name, label: title, onChange: "source", value,
+    options: Array.from(sources, ([value, label]) => ({ value, label, icon: symbols[value] })),
+  });
+  return [header, ...rows.filter(r => r.source === value).map(r => review(r, pt, critic))];
+}
+
+function personal(s) {
+  const pt = s.opts.pt;
+  const title = pt ? "Minha nota" : "My score";
+  const hint = s.mine == null ? (pt ? "Escolha uma nota de 1 a 10" : "Choose a score from 1 to 10")
+    : s.mine % 10 ? (pt ? "Use o botão de desfazer para remover a nota" : "Use the undo button to clear your score")
+    : (pt ? "Clique na mesma nota para remover" : "Select the same score to clear it");
+  const current = s.mine == null ? "☆" : number(s.mine / 10, pt);
+  const caption = s.mine == null ? title : title + " · " + band(s.mine, pt);
+  const info = stack(tight(icon("star"), bold(caption)), muted(hint));
+  return [
+    row(info, { ...badge(current, s.mine), previewFor: "rating" }),
+    {
+      type: "segmented", variant: "scale", name: "rating", label: title, onChange: "rate",
+      value: s.mine == null ? undefined : String(Math.max(1, Math.round(s.mine / 10))),
+      options: Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1), tone: tone((i + 1) * 10) })),
+    },
+  ];
 }
 
 export function widget(s) {
   const pt = s.opts.pt;
   const pending = !!s.pending?.length;
-  const body = [];
   const actions = [
     button("link", pt ? "Vincular fontes" : "Link sources", "link", pending),
     button("refresh", pt ? "Atualizar" : "Refresh", "refresh", pending),
   ];
-  const { critics, players } = scores(s);
-  const rows = [...critics, ...players];
-  const criticStats = critics.map(r => review(r, pt, true));
-  const playerStats = players.map(r => review(r, pt, false));
-  if (s.target === "drawer" && critics.length && players.length) body.push(row(...criticStats), row(...playerStats));
-  else if (rows.length) body.push(row(...criticStats, ...playerStats));
-  const links = rows.filter(r => r.url || r.count);
-  if (links.length) body.push(row(...links.map(r => reviewLink(r, pt))));
+  if (s.mine != null) actions.push(button("clear", pt ? "Remover minha nota" : "Clear my score", "undo"));
+  const body = [];
+  for (const [name, rows] of Object.entries(scores(s))) {
+    if (rows.length) body.push(...group(s, name, rows), { type: "divider" });
+  }
   if (pending) body.push(muted(pt ? "Buscando avaliações…" : "Checking reviews…"));
   else if (s.failed.length) {
     const failed = [...new Set(s.failed.map(k => names[k]))].join(", ");
@@ -54,14 +97,7 @@ export function widget(s) {
   } else if (!body.length) {
     body.push(muted(pt ? "Sem avaliações. Vincule uma fonte pelo botão acima." : "No reviews yet. Link a source above."));
   }
-  const title = pt ? "Minha nota" : "My score";
-  const personal = [{ type: "text", text: title, bold: true }];
-  if (s.mine != null) personal.push(badge(number(s.mine / 10, pt) + "/10", s.mine), { ...button("clear", pt ? "Limpar" : "Clear", "x"), variant: "ghost" });
-  body.push({ type: "divider" }, row(...personal), {
-    type: "segmented", name: "rating", onChange: "rate",
-    value: s.mine == null ? undefined : String(s.mine / 10),
-    options: Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
-  });
+  body.push(...personal(s));
   if (s.warning) body.push(muted(s.warning));
   return { kind: "widget", body, actions };
 }

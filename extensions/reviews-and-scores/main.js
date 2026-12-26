@@ -76,13 +76,14 @@ function next(s) {
     : { effect: "http", request_id: id, method: "GET", ...request(key, s.ids[key], Date.now()) }]);
 }
 
-async function open(ctx, gameKey, target, force = false, links) {
+async function open(ctx, gameKey, target, force = false, links, selected) {
   const game = await ctx.call("games.get", { key: gameKey });
   if (!game) return { surface: { kind: "widget", body: [] } };
   const saved = (await read(ctx, bucket(gameKey)))[gameKey] ?? {};
   if (links) saved.links = links;
   const s = prepare(game, saved, await settings(ctx));
   s.target = target;
+  s.selected = selected ?? {};
   s.failed = [];
   s.pending = due(s, Date.now(), force);
   if (links) {
@@ -160,11 +161,16 @@ export async function onSurface({ surface, phase, props, state: s, msg }, ctx) {
   if (phase === "open") return open(ctx, props.gameKey, props.target);
   if (!s?.gameKey || !msg?.action) return {};
   if (msg.action === s.waiting) return receive(ctx, s, msg);
-  if (msg.action === "refresh" && !s.pending.length) return open(ctx, s.gameKey, s.target, true);
+  if (msg.action === "refresh" && !s.pending.length) return open(ctx, s.gameKey, s.target, true, undefined, s.selected);
   if (msg.action === "link" && !s.pending.length) return link(ctx, s);
+  if (msg.action === "source" && ["critics", "players"].includes(msg.name)) {
+    s.selected = { ...s.selected, [msg.name]: msg.value };
+    return frame(s);
+  }
   if (msg.action !== "clear" && msg.action !== "rate") return {};
-  const n = msg.action === "clear" ? 0 : Number(msg.value);
+  let n = msg.action === "clear" ? 0 : Number(msg.value);
   if (!Number.isInteger(n) || n < 0 || n > 10 || (n === 0 && msg.action !== "clear")) return {};
+  if (s.mine === n * 10) n = 0;
   try {
     // Heronite stores stars, including fractional ones. Zero removes the rating.
     await ctx.call("games.applyBatch", {

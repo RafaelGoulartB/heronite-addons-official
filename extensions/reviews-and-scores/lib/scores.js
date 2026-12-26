@@ -37,24 +37,24 @@ export function scores(s) {
   const get = key => s.entries[key]?.value;
   const critics = [], players = [];
   const igdb = get("igdb");
-  if (s.links.manual != null) critics.push({ name: "Manual", score: Number(s.links.manual) });
-  if (get("metacritic")) critics.push({ name: "Metacritic", ...get("metacritic") });
-  if (valid(igdb?.critics)) critics.push({ name: "IGDB", score: igdb.critics, count: igdb.criticCount, url: igdb.url });
+  if (s.links.manual != null) critics.push({ source: "manual", name: "Manual", score: Number(s.links.manual) });
+  if (get("metacritic")) critics.push({ source: "metacritic", name: "Metacritic", ...get("metacritic") });
+  if (valid(igdb?.critics)) critics.push({ source: "igdb", name: "IGDB", score: igdb.critics, count: igdb.criticCount, url: igdb.url });
   if (s.library != null && !critics.some(c => Math.round(c.score) === s.library)) {
-    critics.push({ name: s.opts.pt ? "Biblioteca" : "Library", score: s.library });
+    critics.push({ source: "library", name: s.opts.pt ? "Biblioteca" : "Library", score: s.library });
   }
 
   const order = ["steam", "gog", "epic"];
   if (order.includes(s.store)) order.unshift(...order.splice(order.indexOf(s.store), 1));
   for (const key of order) {
     if (key === "steam") {
-      if (get("steam")) players.push({ name: "Steam", ...get("steam"), percent: true });
-      if (get("recent")) players.push({ name: s.opts.pt ? "30 dias" : "30 days", ...get("recent"), percent: true, recent: true });
+      if (get("steam")) players.push({ source: "steam", name: "Steam", ...get("steam"), percent: true });
+      if (get("recent")) players.push({ source: "steam", name: "Steam", ...get("recent"), percent: true, recent: true });
     } else if (get(key)) {
-      players.push({ name: key === "gog" ? "GOG" : "Epic Games", ...get(key), scale: 5, url: get(key + "Page") });
+      players.push({ source: key, name: key === "gog" ? "GOG" : "Epic Games", ...get(key), scale: 5, url: get(key + "Page") });
     }
   }
-  if (valid(igdb?.players)) players.push({ name: "IGDB", score: igdb.players, scale: 10, count: igdb.playerCount, url: igdb.url });
+  if (valid(igdb?.players)) players.push({ source: "igdb", name: "IGDB", score: igdb.players, scale: 10, count: igdb.playerCount, url: igdb.url });
   return { critics, players };
 }
 

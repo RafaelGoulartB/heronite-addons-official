@@ -1,9 +1,17 @@
 # Reviews & Scores
 
 Compare critics, players and your own score on the game's page, in the grid
-drawer and in console mode. Choose 1–10 or **Clear** to change Heronite's
-own rating. A 9 is 4½ stars. Your existing rating keeps its precision until
+drawer and in console mode. Choose the source for critics and players
+independently. The Steam tab shows all-time and recent reviews together.
+
+Pick a score from 1 to 10 to change Heronite's own rating. Click the
+same score again or use the undo icon in the header to clear it. A 9 is
+4½ stars. Your existing rating keeps its precision until
 you edit it. Disabling the extension brings back Heronite's rating control.
+
+On desktop builds with HUI scale support, hovering previews a score
+without saving it. Earlier builds show numbered buttons and smaller
+badges. The same package works with either set of controls.
 
 ## Find reviews
 

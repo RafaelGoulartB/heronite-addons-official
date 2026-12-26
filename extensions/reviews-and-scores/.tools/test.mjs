@@ -150,3 +150,36 @@ test("delisted games have no public score and malformed replies still fail", () 
   assert.throws(() => parse("metacritic", "12750", reply({})));
   assert.throws(() => parse("recent", "12750", { status: 500, body: "{}" }));
 });
+
+test("source tabs keep Steam periods together and switch only their own group", async () => {
+  const ctx = host();
+  const start = await complete(ctx, await open(ctx));
+  const nodes = frame => frame.surface.body.flatMap(function walk(node) {
+    return [node, ...(node.children ?? []).flatMap(walk)];
+  });
+  const groups = frame => nodes(frame).filter(n => n.variant === "compact");
+  const badges = frame => nodes(frame).filter(n => n.type === "badge").map(n => n.text);
+  assert.deepEqual(groups(start).map(n => n.options.map(o => o.value)), [["metacritic", "library"], ["steam"]]);
+  assert.deepEqual(badges(start), ["95", "91%", "70%", "8,7"]);
+  const selected = await send(ctx, start, { action: "source", name: "critics", value: "library" });
+  assert.deepEqual(badges(selected), ["85", "91%", "70%", "8,7"]);
+  assert.equal(groups(selected)[0].value, "library");
+  assert.equal(ctx.data[game.key].critics, 95);
+  assert.deepEqual(ctx.changes, []);
+  const stale = await send(ctx, start, { action: "source", name: "players", value: "missing" });
+  assert.equal(groups(stale)[1].value, "steam");
+});
+
+test("the ten-step scale has four red, three amber and three green segments and supports toggling", async () => {
+  const ctx = host();
+  const frame = await open(ctx);
+  const scale = frame.surface.body.find(n => n.variant === "scale");
+  assert.deepEqual(scale.options.map(o => o.tone), [
+    "danger", "danger", "danger", "danger", "warning", "warning", "warning", "success", "success", "success",
+  ]);
+  const rate = { action: scale.onChange, name: scale.name, value: "7" };
+  const seven = await send(ctx, frame, rate);
+  assert.equal(seven.state.mine, 70);
+  assert.equal((await send(ctx, seven, rate)).state.mine, null);
+  assert.deepEqual(ctx.changes.map(c => c.rating), [3.5, 0]);
+});
