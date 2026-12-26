@@ -1,0 +1,41 @@
+<col flex="1" bg="$page">
+  <widget id="drawer.head" />
+  <scroll flex="1">
+    <col px="20" pt="18" pb="28" gap="16">
+      <when expr="panel.width >= 482">
+        <row gap="10" align="center" wrap="true">
+          <widget id="game.play_button" width="164" />
+          <widget id="game.status_picker" width="144" />
+          <widget id="game.action_buttons" width="78" />
+        </row>
+      </when>
+      <when expr="panel.width &lt; 482">
+        <widget id="game.play_button" />
+        <row gap="8" align="center">
+          <widget id="game.status_picker" flex="1" />
+          <widget id="game.action_buttons" width="78" />
+        </row>
+      </when>
+      <widget id="game.install_health" />
+      <widget id="game.rating" />
+      <when expr="option.play_history">
+        <widget id="game.play_stats" />
+      </when>
+      <widget id="game.open_page_button" />
+      <widget id="game.left_off" />
+      <widget id="game.overview" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.screenshots" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.related" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.quick_facts" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.hltb" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.details" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.achievements" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.timeline" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.dlc" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.copies" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.media" pt="20" border-top="1" border-color="$border" />
+      <widget id="game.links" pt="20" border-top="1" border-color="$border" />
+      <widget id="ext.region.drawer_panels" pt="20" border-top="1" border-color="$border" />
+    </col>
+  </scroll>
+</col>

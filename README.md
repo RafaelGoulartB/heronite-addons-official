@@ -10,9 +10,12 @@ there is approved.
 
 | Kind | Add-on | What it is |
 | --- | --- | --- |
-| Desktop theme | [Bento Grid](themes/desktop/bento-grid) | The game page as a grid of tiles, in graphite and lime. Dark and light. |
-| Desktop theme | [Classic Client](themes/desktop/classic-client) | A game client's classic layout, inspired by the Steam library, in deep navy. Dark only. |
-| Desktop theme | [Frosted Glass](themes/desktop/frosted-glass) | Frosted glass panels over the game's art, in teal and apricot. Dark and light. |
+| Desktop theme | [Bento Grid](themes/desktop/bento-grid) | A responsive mosaic of posters, artwork, history and game details. |
+| Desktop theme | [Circuit](themes/desktop/circuit) | A compact poster grid with pixel icons and an expandable game bar. |
+| Desktop theme | [Classic Client](themes/desktop/classic-client) | A compact list, a panoramic game page and a dedicated strip for Play. |
+| Desktop theme | [Folio](themes/desktop/folio) | Framed cover art, serif titles and a quiet page for reading. |
+| Desktop theme | [Frosted Glass](themes/desktop/frosted-glass) | Translucent panels over game artwork, with tabbed details and a quiet mode. |
+| Desktop theme | [Vista](themes/desktop/vista) | A wide scene with a narrow, movable column of covers. |
 | Console theme | [Dusk Shelves](themes/console/dusk-shelves) | Shelves of covers over each game's art, in amber and plum. A small example of a console theme package. |
 | Console theme | [Green Arc](themes/console/green-arc) | Covers on a curved arc with a silver name plate, inspired by the Xbox 360 game library. |
 | Metadata source | [DLsite](metadata/dlsite) | Doujin games found by their product code. |
@@ -27,6 +30,14 @@ there is approved.
 | Extension | [Reviews & Scores](extensions/reviews-and-scores) | Critic and player reviews beside your own score, with cover badges, filters and sorting. |
 | Extension | [Steam News](extensions/steam-news) | Your games' latest Steam news on their pages, and an "Updated" badge on the cards. |
 | Extension | [Viewer Mode](extensions/viewer-mode) | Your library without Play, Install or Uninstall: a catalogue for a computer you do not play on. |
+
+## Desktop themes
+
+The six desktop themes support light and dark schemes. Each includes a
+default palette and two variants. Their game pages and grid panels adapt
+to the available width and window height. These packages use desktop theme
+API 2. Follow the [desktop theme guide](https://github.com/RafaelGoulartB/Heronite/blob/main/docs/extension/themes.md)
+to try a layout or build a theme of your own.
 
 ## The extensions, as examples
 
@@ -87,8 +98,9 @@ left out of a package.
 ## Licences
 
 - **Themes**: each theme's folder holds its licence (MIT for all of them
-  today). Their previews show game art owned by its publishers; it is not
-  covered by the themes' licences.
+  today). The bundled display fonts in Folio and Circuit use the SIL Open
+  Font License 1.1, included in each package. Publishers retain the rights
+  to the game art shown in previews.
 - **Extensions**: each extension's folder holds its licence (MIT for all
   of them today).
 - **Metadata sources**: GNU GPL 3.0 ([metadata/LICENSE](metadata/LICENSE)),

@@ -1,19 +1,22 @@
-<!-- Classic Client: the client's frame. A near-black top bar, a dark library
-     sidebar of 380 px on the left (two covers side by side, three when
-     small; the compact list reads as the classic list of names), and the
-     game page on the navy page colour beside it. Hairlines divide them. -->
+<!-- A resizable list. At the smallest window sizes one cover still fits. -->
 <col flex="1" bg="$page">
-  <panel bg="$panel" px="14" py="5" border-bottom="1" border-color="$ink/8">
+  <panel py="5" bg="$panel" border-bottom="1" border-color="$border">
     <widget id="header.bar" />
   </panel>
-  <split flex="1">
-    <panel width="380" bg="$panel" border-right="1" border-color="$ink/8">
-      <col flex="1" pt="6">
+  <when expr="window.width >= 940">
+    <split flex="1">
+      <col width="326" min-w="224" bg="$panel" pt="6" border-right="1" border-color="$border">
         <widget id="library.panel" />
       </col>
-    </panel>
-    <col flex="1" bg="$page">
-      <widget id="focus.panel" />
-    </col>
-  </split>
+      <col flex="1"><widget id="focus.panel" /></col>
+    </split>
+  </when>
+  <when expr="window.width &lt; 940">
+    <split flex="1">
+      <col width="176" min-w="160" bg="$panel" pt="6" border-right="1" border-color="$border">
+        <widget id="library.panel" />
+      </col>
+      <col flex="1"><widget id="focus.panel" /></col>
+    </split>
+  </when>
 </col>

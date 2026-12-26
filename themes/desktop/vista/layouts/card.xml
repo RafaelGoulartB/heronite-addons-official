@@ -1,0 +1,25 @@
+<col radius="$tile" gap="7">
+  <stack radius="$tile" clip="true" shadow="sm">
+    <widget id="card.cover" />
+    <row top="7" right="7" gap="4" align="center">
+      <widget id="card.copies_badge" />
+      <widget id="card.favourite_star" />
+    </row>
+    <col left="6" bottom="7" gap="4" align="start">
+      <widget id="card.category_badges" />
+      <widget id="card.store_badges" />
+    </col>
+    <col left="0" right="0" bottom="0">
+      <widget id="card.play_overlay" />
+    </col>
+    <col left="0" right="0" bottom="0">
+      <widget id="card.install_progress" />
+    </col>
+  </stack>
+  <when expr="view.mode == 'grid'">
+    <row px="3" gap="7" align="center">
+      <widget id="card.title" flex="1" />
+      <widget id="card.status_dot" />
+    </row>
+  </when>
+</col>

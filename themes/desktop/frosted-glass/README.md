@@ -1,22 +1,31 @@
 # Frosted Glass
 
-Frosted glass panels float over the game's art, in teal and apricot.
+Translucent panels over game artwork, with tabbed details and a quiet mode.
 
-- **Library**: a glass column on the left.
-- **Game page**: a large banner with the game's art and logo, the Play bar
-  under it, and the details in tabs (overview, achievements, timeline,
-  store media, related games).
-- **Grid**: the covers with rounded corners, and a glass side panel.
+![Frosted Glass in dark mode](preview.webp)
 
-**Schemes**: dark (teal and apricot) and light (soft grey and deep teal).
+[View the light scheme](preview-light.webp)
 
-**Variants**: Mint (mint and violet) and Rose (pink and peach).
+The blurred scene colours the library, the controls and the game panels.
+The title sits beside a poster on a large screen. A smaller banner can
+use the game logo instead. The tabs adapt to the available sections.
+Grid view opens a floating panel over the covers.
 
-**Options**
+The default pairs teal with apricot. **Mint** adds violet and **Rose**
+uses peach. Set the panels flush with the window, hide the cover in the
+banner or turn the banner off altogether. The app's opacity slider, solid
+interface setting and high contrast setting remain available.
 
-- **Panels flush with the window edges**: no gaps around the panels.
-- **Game page without the banner**: a plain title instead of the art.
-- **Show the cover in the banner** (on).
+## Using the theme
 
-MIT licence. The previews show game art owned by its publishers; it is not
-covered by the MIT licence.
+Requires Heronite desktop theme API 2. Install the `.heronite-theme`
+package from **Themes → Install from a file…** or try this folder with
+`heronite-rs --theme-dev themes/desktop/frosted-glass` from the repository root.
+The theme follows your light or dark scheme. The first view is a starting
+point. You can change it in View options.
+
+## Licence
+
+The theme is released under the MIT licence.
+The previews show game art owned by its publishers and excluded from the
+theme licence.

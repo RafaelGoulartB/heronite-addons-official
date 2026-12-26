@@ -1,39 +1,42 @@
-<!-- Classic Client: the grid's drawer as a slim game page. The art, the title and
-     the close button stay pinned at the top; below them the sheet scrolls:
-     the play bar on its darker strip (play, status, favourite and game
-     settings, your rating on its own line), then where you left off, the
-     store copies, the quick facts and each section as a dark side panel; a
-     section with nothing to show leaves no panel. Related games live on the
-     full game page (the last button), where they get the width they need. -->
-<col flex="1" gap="0">
+<col flex="1" bg="$page">
   <widget id="drawer.head" />
   <scroll flex="1">
-    <col gap="0" pb="28">
-      <panel bg="$panel/72" px="18" py="14" border-bottom="1" border-color="$ink/8">
-        <col gap="12">
+    <col pb="24" gap="16">
+      <col bg="$lift" px="18" py="14" gap="12" border-bottom="1" border-color="$border">
+        <when expr="panel.width >= 482">
           <row gap="10" align="center" wrap="true">
-            <widget id="game.play_button" />
-            <widget id="game.status_picker" />
-            <widget id="game.action_buttons" />
+            <widget id="game.play_button" width="164" />
+            <widget id="game.status_picker" width="144" />
+            <widget id="game.action_buttons" width="78" />
           </row>
-          <row align="center">
-            <widget id="game.rating" />
+        </when>
+        <when expr="panel.width &lt; 482">
+          <widget id="game.play_button" />
+          <row gap="8" align="center">
+            <widget id="game.status_picker" flex="1" />
+            <widget id="game.action_buttons" width="78" />
           </row>
-        </col>
-      </panel>
-      <col px="18" pt="16" gap="12">
+        </when>
+        <widget id="game.install_health" />
+        <widget id="game.rating" />
+      </col>
+      <col px="18" gap="14">
+        <widget id="game.play_stats" />
+        <widget id="game.open_page_button" />
         <widget id="game.left_off" />
-        <widget id="game.copies" bg="$panel/55" radius="$tile" padding="14" />
-        <widget id="game.quick_facts" bg="$panel/55" radius="$tile" px="14" py="6" />
-        <widget id="game.overview" bg="$panel/55" radius="$tile" padding="16" />
-        <widget id="game.screenshots" bg="$panel/55" radius="$tile" padding="14" />
-        <widget id="game.details" bg="$panel/55" radius="$tile" padding="14" />
-        <widget id="game.hltb" bg="$panel/55" radius="$tile" padding="14" />
-        <widget id="game.achievements" bg="$panel/55" radius="$tile" padding="14" />
-        <widget id="game.timeline" bg="$panel/55" radius="$tile" padding="14" />
-        <col pt="4">
-          <widget id="game.open_page_button" />
-        </col>
+        <widget id="game.copies" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.overview" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.screenshots" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.related" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.quick_facts" bg="$panel" radius="$card" px="16" py="8" />
+        <widget id="game.hltb" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.details" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.dlc" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.achievements" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.timeline" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.media" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="game.links" bg="$lift/75" radius="$card" padding="16" />
+        <widget id="ext.region.drawer_panels" bg="$lift/75" radius="$card" padding="16" />
       </col>
     </col>
   </scroll>

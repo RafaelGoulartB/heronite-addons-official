@@ -1,0 +1,39 @@
+<col flex="1">
+  <widget id="drawer.head" />
+  <scroll flex="1">
+    <col px="19" pt="18" pb="28" gap="16">
+      <when expr="panel.width >= 482">
+        <row gap="10" align="center" wrap="true">
+          <widget id="game.play_button" width="164" />
+          <widget id="game.status_picker" width="144" />
+          <widget id="game.action_buttons" width="78" />
+        </row>
+      </when>
+      <when expr="panel.width &lt; 482">
+        <widget id="game.play_button" />
+        <row gap="8" align="center">
+          <widget id="game.status_picker" flex="1" />
+          <widget id="game.action_buttons" width="78" />
+        </row>
+      </when>
+      <widget id="game.install_health" />
+      <widget id="game.rating" />
+      <widget id="game.play_stats" />
+      <widget id="game.open_page_button" />
+      <widget id="game.left_off" />
+      <widget id="game.overview" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.screenshots" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.related" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.hltb" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.quick_facts" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.achievements" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.timeline" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.details" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.media" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.copies" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.dlc" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.links" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="ext.region.drawer_panels" border-top="1" border-color="$ink/12" pt="18" />
+    </col>
+  </scroll>
+</col>

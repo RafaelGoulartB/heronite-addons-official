@@ -1,42 +1,59 @@
-# Classic Client: a game client's classic layout, inspired by the Steam library, in deep navy.
 id = "classic-client"
 name = "Classic Client"
-version = "1.0.0"
-api = 1
+version = "1.1.0"
+api = 2
 kind = "desktop"
 author = "Heronite"
 license = "MIT"
-description = "Inspired by the Steam library: a dark list of your games on the left, the game's art across the page with its logo, and a green Play button. Dark only."
-tags = ["classic", "sidebar", "navy", "dark"]
+description = "A compact list, a panoramic banner and a dedicated strip for Play. See your last session beside the controls and jump straight to Downloads or Statistics. Navy, Olive or Midnight."
+tags = ["classic", "sidebar", "navy", "dark", "light"]
 base = "dark"
-schemes = ["dark"]
+schemes = ["dark", "light"]
 
 [palette.dark]
-page = "#1b2838"
-panel = "#171d25"
-lift = "#2a3b4e"
-text = "#dcdedf"
-muted = "#8f98a0"
-accent = "#66c0f4"
+page = "#111a26"
+panel = "#0d141f"
+lift = "#1a2636"
+text = "#e5edf7"
+muted = "#a7b7ca"
+accent = "#77caff"
 on_accent = "#0b1a26"
-play = "#3d8213"
-play_text = "#ffffff"
-border = "#2f3d4c"
-selection_ring = "#66c0f4"
-success = "#a4d007"
+play = "#a3de54"
+play_text = "#172902"
+border = "#273547"
+selection_ring = "#77caff"
+success = "#87d670"
 warning = "#e5b143"
 danger = "#ff6b5b"
 
+[palette.light]
+page = "#e4ebf1"
+panel = "#f4f8fb"
+lift = "#ffffff"
+text = "#17283b"
+muted = "#405770"
+accent = "#075984"
+on_accent = "#ffffff"
+play = "#39751e"
+play_text = "#ffffff"
+border = "#bccddb"
+selection_ring = "#076599"
+success = "#25633b"
+warning = "#875401"
+danger = "#b32738"
+
 [glass]
-tint_dark = "#171d25"
-tint_light = "#f3f5f7"
 border_alpha = 0.10
 highlight_alpha = 0.04
 shadow_alpha = 0.4
 art_dim_bias = 0.1
 
 [geometry]
-radius_scale = 0.35
+radius_scale = 0.48
+control_radius = 5
+
+[interface]
+tabs = ["downloads", "stats"]
 
 [icons]
 play_arrow = "icons/play_arrow.svg"
@@ -68,32 +85,60 @@ name = "Olive"
 [variants.palette.dark]
 page = "#3a4232"
 panel = "#2f3629"
-lift = "#4a5440"
+lift = "#444f3b"
 text = "#e3e8dc"
-muted = "#b3bca6"
+muted = "#c6cdb8"
 accent = "#d2c25a"
 on_accent = "#1e2316"
-play = "#8fa83a"
+play = "#a0c057"
 play_text = "#1a1f0c"
 border = "#55604a"
 selection_ring = "#d2c25a"
+warning = "#ffcc6b"
+danger = "#ffafa0"
+
+[variants.palette.light]
+page = "#e5e6d5"
+panel = "#f3f4e6"
+lift = "#fbfbed"
+text = "#232a1b"
+muted = "#4e5740"
+accent = "#4b5913"
+on_accent = "#fffff5"
+play = "#475b23"
+play_text = "#fffff0"
+border = "#c0c5a5"
+selection_ring = "#586816"
 
 [[variants]]
 id = "midnight"
 name = "Midnight"
 
 [variants.palette.dark]
-page = "#121a23"
-panel = "#0a0e13"
-lift = "#1b2633"
+page = "#0c1019"
+panel = "#060910"
+lift = "#151c2b"
 text = "#e6e9ec"
-muted = "#8a96a3"
-accent = "#4fb3ff"
+muted = "#a5b1bd"
+accent = "#82aaff"
 on_accent = "#04121f"
-play = "#2f6fd6"
+play = "#205ec0"
 play_text = "#ffffff"
-border = "#1f2a36"
-selection_ring = "#4fb3ff"
+border = "#242e43"
+selection_ring = "#82aaff"
+
+[variants.palette.light]
+page = "#e6ebf7"
+panel = "#f6f8ff"
+lift = "#ffffff"
+text = "#171f39"
+muted = "#465373"
+accent = "#224aab"
+on_accent = "#ffffff"
+play = "#234fbc"
+play_text = "#ffffff"
+border = "#c3cde5"
+selection_ring = "#2453bb"
 
 [[options]]
 id = "compact_hero"

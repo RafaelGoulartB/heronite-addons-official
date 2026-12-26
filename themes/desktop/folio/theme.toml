@@ -1,0 +1,151 @@
+id = "folio"
+name = "Folio"
+version = "1.0.0"
+api = 2
+kind = "desktop"
+author = "Heronite"
+license = "MIT"
+description = "A reading room for your games. Framed covers, large serif titles and fine rules on warm paper or dark walnut. Choose Terracotta, Pine or Cobalt."
+tags = ["editorial", "serif", "minimalist", "light", "dark"]
+base = "light"
+schemes = ["dark", "light"]
+
+[palette.dark]
+page = "#24201e"
+panel = "#1c1917"
+lift = "#322d29"
+text = "#f4ebe0"
+muted = "#c2b5a6"
+accent = "#ffaa8b"
+on_accent = "#371a10"
+play = "#fab08f"
+play_text = "#30150d"
+border = "#484039"
+selection_ring = "#ffaa8b"
+success = "#96d4a3"
+warning = "#f6c36a"
+danger = "#ff9181"
+
+[palette.light]
+page = "#f8f4eb"
+panel = "#f0eadd"
+lift = "#fffdf8"
+text = "#28231e"
+muted = "#655c50"
+accent = "#923b26"
+on_accent = "#fffaf2"
+play = "#933a25"
+play_text = "#fffaf4"
+border = "#d8cdbb"
+selection_ring = "#9a3f26"
+success = "#256b48"
+warning = "#835009"
+danger = "#a72924"
+
+[geometry]
+radius_scale = 0.36
+control_radius = 5
+
+[glass]
+border_alpha = 0.14
+shadow_alpha = 0.24
+
+[look]
+cover_corners = "square"
+density = "comfortable"
+cover_hover = "lift"
+cover_label = "title"
+cover_stores = false
+cover_badges = false
+
+[start]
+view = "focus"
+list = "rows"
+
+[grid]
+gap = "loose"
+drawer = "reflow"
+
+[fonts]
+display = { family = "Noto Serif Display", file = "fonts/NotoSerifDisplay-Bold.ttf" }
+
+[icons]
+menu = "icons/menu.svg"
+grid_view = "icons/grid_view.svg"
+fa_search = "icons/fa_search.svg"
+tune = "icons/tune.svg"
+play_arrow = "icons/play_arrow.svg"
+star = "icons/star.svg"
+access_time = "icons/access_time.svg"
+
+[[variants]]
+id = "pine"
+name = "Pine"
+
+[variants.palette.dark]
+page = "#182321"
+panel = "#131c1a"
+lift = "#23332e"
+text = "#f0f5e9"
+muted = "#abc2b4"
+accent = "#8bdabe"
+on_accent = "#12271e"
+play = "#96dcba"
+play_text = "#0a2618"
+border = "#36463f"
+selection_ring = "#8bdabe"
+
+[variants.palette.light]
+page = "#f5f6ee"
+panel = "#e7ebde"
+lift = "#fffef9"
+text = "#152e26"
+muted = "#526456"
+accent = "#1b614c"
+on_accent = "#fffff9"
+play = "#1b614c"
+play_text = "#fffff9"
+border = "#cdd5c6"
+selection_ring = "#1b614c"
+
+[[variants]]
+id = "cobalt"
+name = "Cobalt"
+
+[variants.palette.dark]
+page = "#171e2c"
+panel = "#101723"
+lift = "#222d3e"
+text = "#e8f0ff"
+muted = "#a8b9d5"
+accent = "#a6c6ff"
+on_accent = "#14233d"
+play = "#a6c6ff"
+play_text = "#122039"
+border = "#303e53"
+selection_ring = "#a6c6ff"
+
+[variants.palette.light]
+page = "#f3f5f8"
+panel = "#e6ebf3"
+lift = "#fefeff"
+text = "#18263c"
+muted = "#515e75"
+accent = "#254883"
+on_accent = "#ffffff"
+play = "#244b8a"
+play_text = "#ffffff"
+border = "#c3cedd"
+selection_ring = "#254883"
+
+[[options]]
+id = "framed_cover"
+label = "Show the framed cover on the game page"
+type = "switch"
+default = true
+
+[[options]]
+id = "play_history"
+label = "Show play history"
+type = "switch"
+default = true

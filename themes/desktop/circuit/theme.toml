@@ -1,0 +1,162 @@
+id = "circuit"
+name = "Circuit"
+version = "1.0.0"
+api = 2
+kind = "desktop"
+author = "Heronite"
+license = "MIT"
+description = "A tight poster grid, pixel icons and a bottom control bar. Expand it for details or use the two-pane game page. Turquoise and yellow, violet and mint, or red and ivory."
+tags = ["grid", "compact", "pixel", "retro", "dark", "light"]
+base = "dark"
+schemes = ["dark", "light"]
+
+[palette.dark]
+page = "#0c131b"
+panel = "#131d28"
+lift = "#1b2936"
+text = "#e8f4fc"
+muted = "#a3bacb"
+accent = "#54ebda"
+on_accent = "#071e22"
+play = "#ffdb65"
+play_text = "#251d00"
+border = "#2a3c4d"
+selection_ring = "#54ebda"
+success = "#6ee2ab"
+warning = "#ffd460"
+danger = "#ff8989"
+
+[palette.light]
+page = "#e9eff3"
+panel = "#f5f8fb"
+lift = "#ffffff"
+text = "#121e2c"
+muted = "#46586b"
+accent = "#00675e"
+on_accent = "#ffffff"
+play = "#00675e"
+play_text = "#ffffff"
+border = "#c2cfda"
+selection_ring = "#00675e"
+success = "#176543"
+warning = "#785006"
+danger = "#b62428"
+
+[geometry]
+radius_scale = 0.25
+control_radius = 3
+
+[glass]
+border_alpha = 0.18
+shadow_alpha = 0.2
+
+[look]
+cover_corners = "square"
+density = "compact"
+cover_label = "title"
+cover_hover = "glow"
+cover_stores = false
+cover_badges = false
+
+[start]
+view = "grid"
+list = "rows"
+
+[interface]
+tabs = ["downloads", "stats", "settings"]
+
+[grid]
+columns = 8
+gap = "tight"
+drawer = "bar"
+expanded_width = 1200
+
+[fonts]
+display = { family = "Space Mono", file = "fonts/SpaceMono-Bold.ttf" }
+
+[icons]
+play_arrow = "icons/play_arrow.svg"
+menu = "icons/menu.svg"
+grid_view = "icons/grid_view.svg"
+tune = "icons/tune.svg"
+fa_search = "icons/fa_search.svg"
+star = "icons/star.svg"
+access_time = "icons/access_time.svg"
+
+[[variants]]
+id = "plasma"
+name = "Plasma"
+
+[variants.palette.dark]
+page = "#161126"
+panel = "#211b33"
+lift = "#2e2348"
+text = "#f4efff"
+muted = "#c5b5e9"
+accent = "#caa6ff"
+on_accent = "#16092c"
+play = "#6ff8c3"
+play_text = "#0e251e"
+border = "#44345f"
+selection_ring = "#c8a1ff"
+
+[variants.palette.light]
+page = "#f2effc"
+panel = "#f9f7ff"
+lift = "#ffffff"
+text = "#201732"
+muted = "#55476f"
+accent = "#6633b8"
+on_accent = "#ffffff"
+play = "#6533ae"
+play_text = "#ffffff"
+border = "#d8cdeb"
+selection_ring = "#6633b8"
+
+[[variants]]
+id = "rally"
+name = "Rally"
+
+[variants.palette.dark]
+page = "#171619"
+panel = "#211e21"
+lift = "#31292a"
+text = "#fff5e6"
+muted = "#d4bdb8"
+accent = "#ff8a7b"
+on_accent = "#2a0b04"
+play = "#ffe9b8"
+play_text = "#211607"
+border = "#453a3b"
+selection_ring = "#ff8373"
+
+[variants.palette.light]
+page = "#f8f4e6"
+panel = "#fffdf4"
+lift = "#ffffff"
+text = "#28231a"
+muted = "#635744"
+accent = "#a31c25"
+on_accent = "#ffffff"
+play = "#a31c25"
+play_text = "#ffffff"
+border = "#d8cdad"
+selection_ring = "#a31c25"
+
+[[options]]
+id = "show_titles"
+label = "Titles under the covers"
+type = "switch"
+default = true
+
+[[options]]
+id = "show_dots"
+label = "Coloured status dots"
+type = "switch"
+default = true
+
+[[options]]
+id = "scene"
+label = "Artwork beside the controls on the game page"
+type = "switch"
+default = true

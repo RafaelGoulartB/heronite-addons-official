@@ -1,0 +1,25 @@
+<col flex="1" bg="$page">
+  <panel py="5" bg="$page">
+    <widget id="header.bar" />
+  </panel>
+  <when expr="!option.rail_left">
+    <split flex="1">
+      <col flex="1">
+        <widget id="focus.panel" />
+      </col>
+      <col width="176" min-w="160" pt="6" bg="$panel" border-left="1" border-color="$ink/7">
+        <widget id="library.panel" />
+      </col>
+    </split>
+  </when>
+  <when expr="option.rail_left">
+    <split flex="1">
+      <col width="176" min-w="160" pt="6" bg="$panel" border-right="1" border-color="$ink/7">
+        <widget id="library.panel" />
+      </col>
+      <col flex="1">
+        <widget id="focus.panel" />
+      </col>
+    </split>
+  </when>
+</col>

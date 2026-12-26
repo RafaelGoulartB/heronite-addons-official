@@ -1,0 +1,123 @@
+<scroll flex="1">
+  <col gap="16" px="18" pt="16" pb="32">
+    <row bg="$panel" radius="$card" border="1" border-color="$border" align="stretch">
+      <col flex="1" padding="20" justify="center" gap="14">
+        <row gap="4" align="center">
+          <panel width="38" height="4" bg="$accent" />
+          <panel width="13" height="4" bg="$play" />
+          <panel width="6" height="4" bg="$muted" />
+        </row>
+        <col gap="7">
+          <when expr="panel.width >= 930"><widget id="game.title" size="34" /></when>
+          <when expr="panel.width &lt; 930"><widget id="game.title" size="26" /></when>
+          <widget id="game.meta_line" />
+        </col>
+        <when expr="panel.width >= 570">
+          <row gap="8" align="center" wrap="true">
+            <widget id="game.play_button" width="178" />
+            <row gap="8" align="center">
+              <widget id="game.status_picker" width="164" />
+              <widget id="game.action_buttons" width="78" />
+            </row>
+          </row>
+        </when>
+        <when expr="panel.width &lt; 570">
+          <row gap="7" align="center" wrap="true">
+            <widget id="game.play_button" width="139" />
+            <row gap="8" align="center">
+              <widget id="game.status_picker" width="129" />
+              <widget id="game.action_buttons" width="78" />
+            </row>
+          </row>
+        </when>
+        <widget id="game.rating" max-w="256" />
+      </col>
+      <when expr="option.scene &amp;&amp; game.has_hero &amp;&amp; panel.width >= 970 &amp;&amp; panel.width &lt; 1200">
+        <stack width="396" min-h="244" clip="true">
+          <image source="game.hero" inset="0" fit="cover" />
+          <panel inset="0" bg="gradient(90deg, $panel, $panel/0, $panel/0, $panel/0)" />
+        </stack>
+      </when>
+      <when expr="option.scene &amp;&amp; game.has_hero &amp;&amp; panel.width >= 1200 &amp;&amp; panel.width &lt; 1500">
+        <stack width="544" min-h="244" clip="true">
+          <image source="game.hero" inset="0" fit="cover" />
+          <panel inset="0" bg="gradient(90deg, $panel, $panel/0, $panel/0, $panel/0)" />
+        </stack>
+      </when>
+      <when expr="option.scene &amp;&amp; game.has_hero &amp;&amp; panel.width >= 1500">
+        <stack width="702" min-h="244" clip="true">
+          <image source="game.hero" inset="0" fit="cover" />
+          <panel inset="0" bg="gradient(90deg, $panel, $panel/0, $panel/0, $panel/0)" />
+        </stack>
+      </when>
+    </row>
+    <widget id="game.install_health" />
+    <widget id="game.left_off" />
+    <when expr="panel.width >= 872">
+      <row gap="16" align="start">
+        <col flex="1" gap="16">
+          <tabs default="overview" gap="16">
+            <tab id="overview" label="@overview" gap="16">
+              <widget id="game.overview" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+              <widget id="game.related" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            </tab>
+            <tab id="details" label="@details" gap="16">
+              <widget id="game.details" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+              <widget id="game.dlc" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+              <widget id="game.links" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            </tab>
+            <tab id="screenshots" label="@screenshots">
+              <widget id="game.screenshots" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            </tab>
+            <tab id="media" label="@media">
+              <widget id="game.media" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            </tab>
+            <tab id="achievements" label="@achievements">
+              <widget id="game.achievements" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            </tab>
+            <tab id="timeline" label="@timeline">
+              <widget id="game.timeline" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            </tab>
+          </tabs>
+          <widget id="ext.region.focus_panels" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        </col>
+        <col width="378" gap="16">
+          <widget id="game.play_stats" />
+          <widget id="game.quick_facts" bg="$panel" radius="$card" border="1" border-color="$border" px="16" py="7" />
+          <widget id="game.hltb" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+          <widget id="game.copies" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        </col>
+      </row>
+    </when>
+    <when expr="panel.width &lt; 872">
+      <widget id="game.play_stats" />
+      <tabs default="overview" gap="16">
+        <tab id="overview" label="@overview" gap="16">
+          <widget id="game.overview" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+          <widget id="game.related" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        </tab>
+        <tab id="details" label="@details" gap="16">
+          <widget id="game.details" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+          <widget id="game.dlc" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+          <widget id="game.links" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        </tab>
+        <tab id="screenshots" label="@screenshots">
+          <widget id="game.screenshots" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        </tab>
+        <tab id="media" label="@media">
+          <widget id="game.media" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        </tab>
+        <tab id="achievements" label="@achievements">
+          <widget id="game.achievements" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        </tab>
+        <tab id="timeline" label="@timeline">
+          <widget id="game.timeline" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        </tab>
+      </tabs>
+      <widget id="game.quick_facts" bg="$panel" radius="$card" border="1" border-color="$border" px="16" py="7" />
+      <widget id="game.hltb" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+      <widget id="game.copies" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+      <widget id="ext.region.focus_panels" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+    </when>
+  </col>
+</scroll>

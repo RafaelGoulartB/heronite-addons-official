@@ -1,30 +1,34 @@
 # Classic Client
 
-A game client's classic layout, inspired by the Steam library, in deep navy.
+A compact list, a panoramic game page and a dedicated strip for Play.
 
-Steam is a trademark of Valve Corporation; this theme is not made or endorsed by Valve.
+![Classic Client in dark mode](preview.webp)
 
-- **Library**: a dark list of your games on the left (switch to covers in
-  the view options). Drag its edge to widen it.
-- **Game page**: the game's art across the page with its logo, a darker
-  bar with the green Play button, then the overview, screenshots and
-  timeline beside a column of details.
-- **Covers**: only the art, with small corners.
+[View the light scheme](preview-light.webp)
 
-Turned on, the theme opens on the game page with the library as a list;
-your own choices stay after that.
+Search the library by name and read playtime beside each game. The banner
+shows the logo when available. Below it, a single strip keeps Play, status
+and actions together, with session totals alongside on wide windows.
+Downloads and Statistics are one click away in the header when space permits.
 
-**Scheme**: dark only.
+The default palette pairs navy or cool grey with a green Play button.
+**Olive** uses khaki and moss, and **Midnight** uses deep blue and slate.
+Use **Shorter hero art** to fit more information above the fold or turn
+on **Titles under the covers** when browsing the grid.
 
-**Variants**: Olive (the olive and khaki of early PC clients) and Midnight
-(near-black blue).
+The Steam library inspired this layout. Steam is a trademark of Valve
+Corporation. Valve does not make or endorse this theme.
 
-**Options**
+## Using the theme
 
-- **Shorter hero art on the game page**.
-- **Titles under the covers**.
+Requires Heronite desktop theme API 2. Install the `.heronite-theme`
+package from **Themes → Install from a file…** or try this folder with
+`heronite-rs --theme-dev themes/desktop/classic-client` from the repository root.
+The theme follows your light or dark scheme. The first view is a starting
+point. You can change it in View options.
 
-An original theme: it uses no other client's name, logo, art or fonts.
+## Licence
 
-MIT licence. The preview shows game art owned by its publishers; it is not
-covered by the MIT licence.
+The theme is released under the MIT licence.
+The previews show game art owned by its publishers and excluded from the
+theme licence.
