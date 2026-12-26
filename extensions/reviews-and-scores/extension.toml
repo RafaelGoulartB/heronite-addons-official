@@ -1,0 +1,177 @@
+api = 1
+id = "reviews-and-scores"
+name = "Reviews & Scores"
+version = "1.0.0"
+author = "Heronite"
+license = "MIT"
+homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/reviews-and-scores"
+description = "Compare critic and player reviews, rate games out of ten and filter your collection by score."
+main = "main.js"
+
+[activation]
+on = ["startup", "event:games.changed", "event:settings.changed"]
+
+[permissions.library]
+read = ["games"]
+write = ["rating"]
+
+[permissions.network]
+hosts = ["api.steampowered.com", "store.steampowered.com", "reviews.gog.com", "api.gog.com", "graphql.epicgames.com", "launcher.store.epicgames.com", "id.twitch.tv", "api.igdb.com"]
+rate = "8/s"
+
+[[contributes.commands]]
+id = "check"
+label = "Fetch missing and outdated reviews…"
+icon = "refresh"
+
+[[contributes.widgets]]
+id = "reviews"
+label = "Reviews & scores"
+targets = ["focus", "drawer", "console"]
+surface = "reviews"
+default_anchor = "after:game.overview"
+
+[[contributes.hide]]
+target = "game.rating"
+
+[[data]]
+key = "badge"
+type = "string"
+scope = "game"
+
+[[contributes.card_badges]]
+from = "badge"
+icon = "star"
+tone = "accent"
+
+[[data]]
+key = "critics"
+type = "number"
+scope = "game"
+
+[[contributes.sorts]]
+id = "critics"
+from = "critics"
+label = "Critic reviews"
+
+[[data]]
+key = "critics_band"
+type = "status"
+scope = "game"
+
+[[contributes.filters]]
+id = "critics"
+from = "critics_band"
+label = "Critic reviews"
+
+[[data]]
+key = "players"
+type = "number"
+scope = "game"
+
+[[contributes.sorts]]
+id = "players"
+from = "players"
+label = "Player reviews"
+
+[[data]]
+key = "players_band"
+type = "status"
+scope = "game"
+
+[[contributes.filters]]
+id = "players"
+from = "players_band"
+label = "Player reviews"
+
+[[data]]
+key = "mine"
+type = "number"
+scope = "game"
+
+[[contributes.sorts]]
+id = "mine"
+from = "mine"
+label = "My score"
+
+[[data]]
+key = "mine_band"
+type = "status"
+scope = "game"
+
+[[contributes.filters]]
+id = "mine"
+from = "mine_band"
+label = "My score"
+
+[[settings]]
+key = "steam"
+type = "switch"
+label = "Steam"
+default = true
+
+[[settings]]
+key = "metacritic"
+type = "switch"
+label = "Metacritic"
+default = true
+
+[[settings]]
+key = "gog"
+type = "switch"
+label = "GOG"
+default = true
+
+[[settings]]
+key = "epic"
+type = "switch"
+label = "Epic Games"
+default = true
+
+[[settings]]
+key = "library"
+type = "switch"
+label = "Library metadata"
+default = true
+
+[[settings]]
+key = "badges"
+type = "switch"
+label = "Show scores on covers"
+default = true
+
+[[settings]]
+key = "igdb"
+type = "switch"
+label = "IGDB"
+help = "Uses your own Twitch app credentials. Matches by Steam ID or a linked IGDB ID."
+default = false
+
+[[settings]]
+key = "client"
+type = "text"
+label = "Twitch client ID"
+
+[[settings]]
+key = "secret"
+type = "secret"
+label = "Twitch client secret"
+
+[[settings]]
+key = "checkLibrary"
+type = "button"
+label = "Fetch missing and outdated reviews…"
+action = "check"
+
+[translations.pt-BR]
+"Fetch missing and outdated reviews…" = "Buscar avaliações ausentes e desatualizadas…"
+"Compare critic and player reviews, rate games out of ten and filter your collection by score." = "Compare avaliações da crítica e dos jogadores, dê notas de 1 a 10 e filtre sua coleção por nota."
+"Reviews & scores" = "Avaliações e notas"
+"Critic reviews" = "Crítica"
+"Player reviews" = "Jogadores"
+"My score" = "Minha nota"
+"Library metadata" = "Metadados da biblioteca"
+"Show scores on covers" = "Mostrar notas nas capas"
+"Uses your own Twitch app credentials. Matches by Steam ID or a linked IGDB ID." = "Usa as credenciais do seu aplicativo da Twitch e o ID do jogo na Steam ou no IGDB."
+"Twitch client ID" = "ID do cliente da Twitch"
+"Twitch client secret" = "Segredo do cliente da Twitch"

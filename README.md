@@ -24,6 +24,7 @@ there is approved.
 | Extension | [PC Check](extensions/pc-check) | A game's system requirements from Steam on its page, and whether this computer meets them. |
 | Extension | [Players Now](extensions/players-now) | How many people are playing a game on Steam right now, on its page. |
 | Extension | [PlayStation Library](extensions/psn-library) | The PS4 and PS5 games you played, with their play time and trophies, in your library. Unofficial and read-only. |
+| Extension | [Reviews & Scores](extensions/reviews-and-scores) | Critic and player reviews beside your own score, with cover badges, filters and sorting. |
 | Extension | [Steam News](extensions/steam-news) | Your games' latest Steam news on their pages, and an "Updated" badge on the cards. |
 | Extension | [Viewer Mode](extensions/viewer-mode) | Your library without Play, Install or Uninstall: a catalogue for a computer you do not play on. |
 
@@ -38,6 +39,7 @@ Each shows a different part of what an extension can do:
 | Library Exporter | A command, a menu item, a dialog, reading the library page by page, saving a file. No network. |
 | Players Now | A small widget that follows the game in focus: an answer at once, an `http` effect, an empty frame when there is nothing to show. |
 | Boot Video | Moments (`boot`, `console_enter`) that run only once a setting has a value: a full-window overlay with a video the user picks. |
+| Reviews & Scores | A widget that edits ratings, published numbers and score bands for sorting and filtering, and a cancellable library scan. |
 | Steam News | A widget that follows the game in focus, an `http` effect, a card badge from published data, a background check, a `status` setting. |
 | Viewer Mode | Hiding parts of Heronite from published values (`[[contributes.hide]]`), `sync` keys that are there before the script runs, a keyboard shortcut, a launch veto, texts in two languages. |
 | PC Check | A host call (`system.hardware`) used where Heronite has it and done without elsewhere, tabs of key and value rows, modules in a `lib/` folder. |
@@ -95,5 +97,5 @@ left out of a package.
 
 Product names (Steam, Xbox, PlayStation and others) are trademarks of their
 owners; a theme inspired by them, or an extension or source that reads
-their public data or, signed in by you, your own (Steam News, PC Check,
+their public data or, signed in by you, your own (Steam News, PC Check, Reviews & Scores,
 PlayStation Store, PlayStation Library), is not made or endorsed by them.
