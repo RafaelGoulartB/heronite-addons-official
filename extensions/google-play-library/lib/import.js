@@ -47,7 +47,7 @@ function frame(store, state, effects = []) {
   const stat = (label, value) => ({ type: "stat", label, value: String(value) });
   if (busy) {
     const label = busy === "addGames" ? (pt ? "Salvando jogos…" : "Saving games…") :
-      state.next ? (pt ? "Lendo a página " + state.next + "…" : "Reading page " + state.next + "…") :
+      state.next && !state.fromFile ? (pt ? "Lendo a página " + state.next + "…" : "Reading page " + state.next + "…") :
       (pt ? "Lendo jogos…" : "Reading games…");
     body.push({ type: "progress", label, indeterminate: true });
     if (state.next) note((pt ? "Jogos encontrados até agora · " : "Games found so far · ") + state.found);
@@ -125,7 +125,8 @@ export function importer(store) {
     const input = chars.slice(0, 300).join("");
     const form = { pt, saved, input };
     const start = (handler, args, found) =>
-      frame(store, { ...form, busy: handler, next: args.next, token: args.token, found }, [job(handler, args)]);
+      frame(store, { ...form, busy: handler, next: args.next, token: args.token, found,
+        fromFile: !!args.handle || state.fromFile }, [job(handler, args)]);
     if (msg.action === "cancel") {
       scan.cancel();
       return close();
@@ -133,7 +134,7 @@ export function importer(store) {
     if (state.busy) {
       if (msg.action !== "job:" + state.busy) return {};
       const result = msg.ok && msg.result;
-      const error = result?.error || (!result && (state.busy === "addGames" ? "write" : "network"));
+      const error = result?.error || (!result && (state.busy === "addGames" ? "write" : state.fromFile ? "file" : "network"));
       if (error) return frame(store, { ...form, error, player: result?.player });
       if (state.busy === "addGames") return frame(store, { pt, result });
       if (result.next) return start("readGames", { token: state.token, next: result.next }, result.found);

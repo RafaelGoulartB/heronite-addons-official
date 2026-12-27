@@ -60,13 +60,23 @@ export function scanner(store) {
     const scan = active;
     if (!scan || token !== scan.token || (next && next !== scan.page)) return { error: "expired" };
     try {
-      if (!next) scan.opts = await ctx.call("settings.all", {});
-      if (handle) {
+      if (!next && handle) {
         let data;
         try { data = await ctx.call("files.readJson", { handle }); } catch { throw Error("file"); }
-        const games = rows(data);
-        if (games.length && !games.some(gameId)) throw Error("file");
-        scan.filtered = collect(scan.games, games, store, scan.opts);
+        scan.file = rows(data);
+      }
+      if (!next) scan.opts = await ctx.call("settings.all", {});
+      if (scan !== active) return { error: "expired" };
+      if (scan.file) {
+        // Processing an entire 4 MiB file can exceed a job's 500 ms turn.
+        // Keep the parsed list here and let the dialog ask for each batch.
+        const offset = (scan.page - 1) * blockSize;
+        const batch = scan.file.slice(offset, offset + blockSize);
+        scan.recognized ||= batch.some(gameId);
+        scan.filtered += collect(scan.games, batch, store, scan.opts);
+        if (offset + blockSize < scan.file.length) return { next: ++scan.page, found: scan.games.size };
+        if (scan.file.length && !scan.recognized) throw Error("file");
+        scan.file = null;
       } else {
         if (!next) scan.player = await resolve(ctx, input);
         for (let i = 0; i < 2; i++) {

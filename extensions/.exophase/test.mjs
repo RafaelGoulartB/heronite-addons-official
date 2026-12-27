@@ -303,6 +303,39 @@ test("a failed import leaves no preview and never replaces a previously confirme
   assert.equal(ctx.writes.length, 0);
 });
 
+test("a large file is read once, can be cancelled between batches and still needs confirmation", async () => {
+  const games = Array.from({ length: 5000 }, (_, i) => game(i + 1));
+  games.push(game(1, "android", { playtimeUnits: { hours: 12 } }));
+  const ctx = host({ file: games });
+  let reads = 0;
+  const counted = { call(op, args) {
+    if (op === "files.readJson") reads++;
+    return ctx.call(op, args);
+  } };
+  const start = await open(google, counted);
+  const busy = await send(google, counted, start, { action: "picked", handleId: "chosen" });
+  const first = await google.readGames(busy.effects[0].args, counted);
+  assert.ok(first.next && first.found > 0 && first.found < games.length);
+  const progress = await send(google, counted, busy, { action: "job:readGames", ok: true, result: first });
+  assert.equal(progress.state.busy, "readGames");
+  assert.equal(progress.surface.body[0].label, "Reading games…");
+  const failed = await send(google, counted, progress, { action: "job:readGames", ok: false });
+  assert.equal(failed.state.error, "file");
+  assert.equal(ctx.saved.size, 0);
+  await send(google, counted, progress, { action: "cancel" });
+  assert.equal((await google.readGames(progress.effects[0].args, counted)).error, "expired");
+  assert.equal(reads, 1);
+  const review = await file(google, counted, await open(google, counted));
+  assert.equal(reads, 2);
+  assert.equal(review.state.review.count, 5000);
+  assert.equal(ctx.requests.length, 0);
+  assert.equal(ctx.writes.length, 0);
+  assert.equal((await add(google, counted, review)).state.result.added, 5000);
+  assert.equal(ctx.writes.length, 1);
+  assert.equal(ctx.writes[0][0].playtimeMins, 720);
+  assert.equal(ctx.saved.size, 0);
+});
+
 test("invalid and oversized files cannot stage a partial import", async () => {
   for (const [data, error] of [[null, "file"], [[{}], "file"], [{ games: "not a list" }, "file"],
     [Array.from({ length: 5001 }, (_, i) => game(i + 1)), "limit"]]) {
