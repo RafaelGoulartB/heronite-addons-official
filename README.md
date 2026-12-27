@@ -23,7 +23,9 @@ there is approved.
 | Metadata source | [VNDB](metadata/vndb) | The Visual Novel Database. |
 | Metadata source | [Wikipedia](metadata/wikipedia) | Descriptions and facts from Wikipedia. |
 | Extension | [Boot Video](extensions/boot-video) | A video of yours when Heronite starts, like a console booting up. |
+| Extension | [Hybrid Console Library](extensions/nintendo-library) | Nintendo Switch and Switch 2 games from your public Exophase profile, with covers and play history. |
 | Extension | [Library Exporter](extensions/library-exporter) | Your library as a CSV, JSON or HTML file. |
+| Extension | [Mobile Game Library](extensions/google-play-library) | Google Play games for Android from your public Exophase profile, with covers and play history. |
 | Extension | [PC Check](extensions/pc-check) | A game's system requirements from Steam on its page, and whether this computer meets them. |
 | Extension | [Players Now](extensions/players-now) | How many people are playing a game on Steam right now, on its page. |
 | Extension | [PlayStation Library](extensions/psn-library) | The PS4 and PS5 games you played, with their play time and trophies, in your library. Unofficial and read-only. |
@@ -48,6 +50,7 @@ Each shows a different part of what an extension can do:
 | Extension | What it shows |
 | --- | --- |
 | Library Exporter | A command, a menu item, a dialog, reading the library page by page, saving a file. No network. |
+| Mobile Game Library and Hybrid Console Library | Two independent stores with a [shared importer](extensions/.exophase). Read a public profile in pages or a file the user picks, preview the games and sync them on confirmation. |
 | Players Now | A small widget that follows the game in focus: an answer at once, an `http` effect, an empty frame when there is nothing to show. |
 | Boot Video | Moments (`boot`, `console_enter`) that run only once a setting has a value: a full-window overlay with a video the user picks. |
 | Reviews & Scores | A widget that edits ratings, published numbers and score bands for sorting and filtering, and a cancellable library scan. |

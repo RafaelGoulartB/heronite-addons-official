@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x2=".7" y2="1">
+      <stop stop-color="#087563"/>
+      <stop offset="1" stop-color="#032c3b"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#27c4dd"/>
+      <stop offset="1" stop-color="#b8f6d7"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- A game on a phone. -->
+  <rect x="63" y="22" width="130" height="212" rx="27" fill="#02293a" opacity=".55"/>
+  <rect x="63" y="16" width="130" height="212" rx="27" fill="#ecfff7"/>
+  <rect x="74" y="27" width="108" height="190" rx="17" fill="#063f48"/>
+  <rect x="82" y="35" width="92" height="138" rx="10" fill="url(#sky)"/>
+  <path d="M105 33h46v4a9 9 0 0 1-9 9h-28a9 9 0 0 1-9-9z" fill="#063f48"/>
+  <circle cx="144" cy="81" r="18" fill="#fff298"/>
+  <path d="M82 103l27-28 44 47 21-23v67H82z" fill="#139f86"/>
+  <path d="M82 137l26-25 14 13 24-26 28 31v53H82z" fill="#08665d"/>
+  <path d="M82 141l23-17 22 16 28-12 19 8v42H82z" fill="#063f48"/>
+  <!-- Controller -->
+  <path d="M93 131h70c22 0 33 12 39 36l9 37c5 25-19 39-36 22l-23-24h-48l-23 24c-17 17-41 3-36-22l9-37c6-24 17-36 39-36z"
+        fill="#6df2a2" stroke="#043844" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M77 168h30m-15-15v30" fill="none" stroke="#053642" stroke-linecap="round" stroke-width="11"/>
+  <g fill="#053642">
+    <circle cx="155" cy="174" r="8"/>
+    <circle cx="175" cy="158" r="8"/>
+  </g>
+</svg>
