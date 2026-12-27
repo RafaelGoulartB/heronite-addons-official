@@ -17,8 +17,8 @@
         <col flex="1" gap="18">
           <col gap="10">
             <panel width="56" height="3" bg="$accent" />
-            <when expr="panel.width >= 1110"><widget id="game.title" size="50" /></when>
-            <when expr="panel.width &lt; 1110"><widget id="game.title" size="40" /></when>
+            <when expr="panel.width >= 1110"><widget id="game.title" size="39" /></when>
+            <when expr="panel.width &lt; 1110"><widget id="game.title" size="34" /></when>
             <widget id="game.meta_line" />
           </col>
           <row gap="10" align="center" wrap="true">
@@ -68,7 +68,7 @@
         </when>
         <col flex="1" gap="10">
           <panel width="42" height="3" bg="$accent" />
-          <widget id="game.title" size="30" />
+          <widget id="game.title" size="27" />
           <widget id="game.meta_line" />
         </col>
       </row>

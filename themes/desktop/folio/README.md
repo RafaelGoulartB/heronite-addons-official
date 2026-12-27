@@ -1,6 +1,6 @@
 # Folio
 
-Framed cover art, serif titles and a quiet page for reading.
+Framed covers, Atkinson Hyperlegible headings and a quiet page for reading.
 
 ![Folio in dark mode](preview.webp)
 
@@ -25,7 +25,8 @@ point. You can change it in View options.
 
 ## Licence
 
-The theme is released under the MIT licence. Noto Serif Display Bold is bundled under the
-SIL Open Font License 1.1. Both licences are in [LICENSE](LICENSE).
+The theme is released under the MIT licence. Atkinson Hyperlegible Bold
+from the Braille Institute is bundled under the SIL Open Font License 1.1.
+Both licences are in [LICENSE](LICENSE).
 The previews show game art owned by its publishers and excluded from the
 theme licence.

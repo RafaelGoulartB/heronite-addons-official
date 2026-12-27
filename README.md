@@ -13,7 +13,7 @@ there is approved.
 | Desktop theme | [Bento Grid](themes/desktop/bento-grid) | A responsive mosaic of posters, artwork, history and game details. |
 | Desktop theme | [Circuit](themes/desktop/circuit) | A compact poster grid with pixel icons and an expandable game bar. |
 | Desktop theme | [Classic Client](themes/desktop/classic-client) | A compact list, a panoramic game page and a dedicated strip for Play. |
-| Desktop theme | [Folio](themes/desktop/folio) | Framed cover art, serif titles and a quiet page for reading. |
+| Desktop theme | [Folio](themes/desktop/folio) | Framed covers, Atkinson Hyperlegible headings and a quiet page for reading. |
 | Desktop theme | [Frosted Glass](themes/desktop/frosted-glass) | Translucent panels over game artwork, with tabbed details and a quiet mode. |
 | Desktop theme | [Vista](themes/desktop/vista) | A wide scene with a narrow, movable column of covers. |
 | Console theme | [Dusk Shelves](themes/console/dusk-shelves) | Shelves of covers over each game's art, in amber and plum. A small example of a console theme package. |

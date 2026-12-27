@@ -5,8 +5,8 @@ api = 2
 kind = "desktop"
 author = "Heronite"
 license = "MIT"
-description = "A reading room for your games. Framed covers, large serif titles and fine rules on warm paper or dark walnut. Choose Terracotta, Pine or Cobalt."
-tags = ["editorial", "serif", "minimalist", "light", "dark"]
+description = "A reading room for your games. Framed covers, Atkinson Hyperlegible headings and fine rules on warm paper or dark walnut. Choose Terracotta, Pine or Cobalt."
+tags = ["editorial", "reading", "minimalist", "light", "dark"]
 base = "light"
 schemes = ["dark", "light"]
 
@@ -67,7 +67,7 @@ gap = "loose"
 drawer = "reflow"
 
 [fonts]
-display = { family = "Noto Serif Display", file = "fonts/NotoSerifDisplay-Bold.ttf" }
+display = { family = "Atkinson Hyperlegible", file = "fonts/AtkinsonHyperlegible-Bold.ttf" }
 
 [icons]
 menu = "icons/menu.svg"
