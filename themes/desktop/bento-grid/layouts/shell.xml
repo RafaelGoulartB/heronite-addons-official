@@ -1,33 +1,45 @@
-<!-- Bento Grid: a flush, solid frame. A quiet header bar over the page colour,
-     a library column of 360 px (two covers, three when small) on the left,
-     or on the right with "Library column on the right", and the game page's
-     tile mosaic filling the rest. Hairlines in 8 % ink divide them. -->
 <col flex="1" bg="$page">
-  <panel bg="$page" px="18" py="6" border-bottom="1" border-color="$ink/8">
+  <panel bg="$panel" py="6" border-bottom="1" border-color="$border">
     <widget id="header.bar" />
   </panel>
-  <when expr="!option.library_right">
+  <when expr="!option.library_right &amp;&amp; window.width >= 960">
     <split flex="1">
-      <panel width="360" min-w="320" max-w="420" bg="$panel" border-right="1" border-color="$ink/8">
-        <col flex="1" pt="6">
-          <widget id="library.panel" />
-        </col>
-      </panel>
-      <col flex="1" min-w="520" bg="$page">
+      <col width="352" min-w="218" bg="$panel" pt="8" border-right="1" border-color="$border">
+        <widget id="library.panel" />
+      </col>
+      <col flex="1">
         <widget id="focus.panel" />
       </col>
     </split>
   </when>
-  <when expr="option.library_right">
+  <when expr="!option.library_right &amp;&amp; window.width &lt; 960">
     <split flex="1">
-      <col flex="1" min-w="520" bg="$page">
+      <col width="174" min-w="160" bg="$panel" pt="8" border-right="1" border-color="$border">
+        <widget id="library.panel" />
+      </col>
+      <col flex="1">
         <widget id="focus.panel" />
       </col>
-      <panel width="360" min-w="320" max-w="420" bg="$panel" border-left="1" border-color="$ink/8">
-        <col flex="1" pt="6">
-          <widget id="library.panel" />
-        </col>
-      </panel>
+    </split>
+  </when>
+  <when expr="option.library_right &amp;&amp; window.width >= 960">
+    <split flex="1">
+      <col flex="1">
+        <widget id="focus.panel" />
+      </col>
+      <col width="352" min-w="218" bg="$panel" pt="8" border-left="1" border-color="$border">
+        <widget id="library.panel" />
+      </col>
+    </split>
+  </when>
+  <when expr="option.library_right &amp;&amp; window.width &lt; 960">
+    <split flex="1">
+      <col flex="1">
+        <widget id="focus.panel" />
+      </col>
+      <col width="174" min-w="160" bg="$panel" pt="8" border-left="1" border-color="$border">
+        <widget id="library.panel" />
+      </col>
     </split>
   </when>
 </col>

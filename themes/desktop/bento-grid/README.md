@@ -1,24 +1,30 @@
 # Bento Grid
 
-The game page as a grid of tiles, in graphite and lime.
+A responsive mosaic of posters, artwork, history and game details.
 
-- **Library**: a column of covers on the left (or the right, with the
-  option below).
-- **Game page**: every part gets its own tile: the cover, the title with
-  Play, the quick facts, the details, How Long To Beat, the overview and the
-  screenshots. On narrow windows the tiles stack in one column.
-- **Covers**: on small tiles with the title and status under the picture.
+![Bento Grid in dark mode](preview.webp)
 
-**Schemes**: dark (graphite and lime) and light (off-white and olive, with
-the same lime Play button).
+[View the light scheme](preview-light.webp)
 
-**Variants**: Coral and Lilac.
+A poster, a wide scene and a facts tile share the first row. As you widen
+the library, the facts slide under the banner and the poster moves beside
+the title. In Grid view, the covers make room for the selected game.
 
-**Options**
+Graphite and porcelain surfaces use lime for Play. **Coral** and **Lilac**
+change the accent and the button together. Move the library to the right
+or switch off the cover and facts tiles independently. Your play history
+stays available even with both tiles off.
 
-- **Library column on the right**.
-- **Cover tile on the game page** (on).
-- **Facts tile on the game page** (on).
+## Using the theme
 
-MIT licence. The previews show game art owned by its publishers; it is not
-covered by the MIT licence.
+Requires Heronite desktop theme API 2. Install the `.heronite-theme`
+package from **Themes → Install from a file…** or try this folder with
+`heronite-rs --theme-dev themes/desktop/bento-grid` from the repository root.
+The theme follows your light or dark scheme. The first view is a starting
+point. You can change it in View options.
+
+## Licence
+
+The theme is released under the MIT licence.
+The previews show game art owned by its publishers and excluded from the
+theme licence.

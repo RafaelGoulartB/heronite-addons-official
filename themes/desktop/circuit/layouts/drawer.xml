@@ -1,0 +1,79 @@
+<col flex="1" bg="$page">
+  <widget id="drawer.head" />
+  <scroll flex="1">
+    <col gap="14" px="16" pt="14" pb="28">
+      <when expr="panel.width >= 724">
+        <row gap="10" align="center">
+          <widget id="game.play_button" width="174" />
+          <widget id="game.status_picker" width="156" />
+          <widget id="game.action_buttons" width="78" />
+          <when expr="panel.width >= 940">
+            <widget id="game.open_page_button" width="196" />
+          </when>
+          <spacer />
+          <widget id="game.rating" width="234" />
+        </row>
+        <widget id="game.install_health" />
+      </when>
+      <when expr="panel.width &lt; 724">
+        <when expr="panel.width >= 482">
+          <row gap="10" align="center" wrap="true">
+            <widget id="game.play_button" width="164" />
+            <widget id="game.status_picker" width="144" />
+            <widget id="game.action_buttons" width="78" />
+          </row>
+        </when>
+        <when expr="panel.width &lt; 482">
+          <widget id="game.play_button" />
+          <row gap="8" align="center">
+            <widget id="game.status_picker" flex="1" />
+            <widget id="game.action_buttons" width="78" />
+          </row>
+        </when>
+        <widget id="game.install_health" />
+        <widget id="game.rating" />
+      </when>
+      <when expr="panel.width >= 940">
+        <row align="start" gap="14">
+          <col flex="1" gap="14">
+            <widget id="game.left_off" />
+            <widget id="game.overview" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            <widget id="game.details" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+          </col>
+          <col width="378" gap="14">
+            <widget id="game.play_stats" />
+            <widget id="game.quick_facts" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            <widget id="game.hltb" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            <widget id="game.copies" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+            <widget id="game.links" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+          </col>
+        </row>
+        <widget id="game.screenshots" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.related" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.achievements" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.media" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.timeline" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.dlc" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="ext.region.drawer_panels" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+      </when>
+      <when expr="panel.width &lt; 940">
+        <widget id="game.play_stats" />
+        <widget id="game.open_page_button" />
+        <widget id="game.left_off" />
+        <widget id="game.overview" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.screenshots" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.related" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.quick_facts" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.hltb" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.details" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.achievements" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.timeline" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.media" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.dlc" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.copies" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="game.links" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+        <widget id="ext.region.drawer_panels" bg="$panel" radius="$card" border="1" border-color="$border" padding="17" />
+      </when>
+    </col>
+  </scroll>
+</col>

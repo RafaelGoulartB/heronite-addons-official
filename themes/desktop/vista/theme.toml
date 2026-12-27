@@ -1,0 +1,154 @@
+id = "vista"
+name = "Vista"
+version = "1.0.0"
+api = 2
+kind = "desktop"
+author = "Heronite"
+license = "MIT"
+description = "Cinematic artwork from edge to edge, with a slim library on either side. Use game logos or plain titles, and shorten the scene for a low window. Iris, Ember or Glacier."
+tags = ["cinematic", "dark", "artwork", "minimal", "light"]
+base = "dark"
+schemes = ["dark", "light"]
+
+[palette.dark]
+page = "#0d0c14"
+panel = "#14121e"
+lift = "#211f30"
+text = "#f1efff"
+muted = "#bab6d1"
+accent = "#c8b2ff"
+on_accent = "#1a0d3b"
+play = "#d3c1ff"
+play_text = "#201137"
+border = "#312d43"
+selection_ring = "#d1bfff"
+success = "#73dbaa"
+warning = "#f5c970"
+danger = "#ff8d96"
+
+[palette.light]
+page = "#f6f5fc"
+panel = "#edebf7"
+lift = "#ffffff"
+text = "#201a34"
+muted = "#574c6b"
+accent = "#62409c"
+on_accent = "#ffffff"
+play = "#5f38a2"
+play_text = "#ffffff"
+border = "#d8d1e7"
+selection_ring = "#6743ab"
+success = "#176049"
+warning = "#7d4e09"
+danger = "#ae253b"
+
+[geometry]
+radius_scale = 1.2
+control_radius = 23
+
+[glass]
+border_alpha = 0.1
+highlight_alpha = 0.07
+shadow_alpha = 0.35
+
+[look]
+cover_corners = "round"
+density = "compact"
+cover_hover = "glow"
+cover_label = "none"
+cover_stores = false
+cover_badges = false
+
+[start]
+view = "focus"
+list = "covers"
+
+[grid]
+gap = "loose"
+drawer = "overlay"
+
+[icons]
+menu = "icons/menu.svg"
+grid_view = "icons/grid_view.svg"
+play_arrow = "icons/play_arrow.svg"
+fa_search = "icons/fa_search.svg"
+tune = "icons/tune.svg"
+star = "icons/star.svg"
+
+[[variants]]
+id = "ember"
+name = "Ember"
+
+[variants.palette.dark]
+page = "#130f12"
+panel = "#1f1719"
+lift = "#2d2225"
+text = "#fff4ed"
+muted = "#d4bdb6"
+accent = "#ffab8d"
+on_accent = "#2a0d05"
+play = "#ffad87"
+play_text = "#290e04"
+border = "#403036"
+selection_ring = "#ffad87"
+
+[variants.palette.light]
+page = "#fff8f3"
+panel = "#f7ebe5"
+lift = "#ffffff"
+text = "#301a17"
+muted = "#764f47"
+accent = "#993814"
+on_accent = "#ffffff"
+play = "#a43f1f"
+play_text = "#ffffff"
+border = "#e2c9be"
+selection_ring = "#ab411d"
+
+[[variants]]
+id = "glacier"
+name = "Glacier"
+
+[variants.palette.dark]
+page = "#071117"
+panel = "#0d1b24"
+lift = "#192b36"
+text = "#eaf7ff"
+muted = "#aac3d1"
+accent = "#87e4fc"
+on_accent = "#082432"
+play = "#9ee9ff"
+play_text = "#081b27"
+border = "#263e49"
+selection_ring = "#a6e9ff"
+
+[variants.palette.light]
+page = "#f3f9fb"
+panel = "#e1eff4"
+lift = "#ffffff"
+text = "#0e2534"
+muted = "#3d5666"
+accent = "#005e79"
+on_accent = "#ffffff"
+play = "#066481"
+play_text = "#ffffff"
+border = "#bcd9e2"
+selection_ring = "#006e89"
+
+[[options]]
+id = "rail_left"
+label = "Library on the left"
+type = "switch"
+default = false
+
+[[options]]
+id = "use_logos"
+label = "Use game logos when available"
+type = "switch"
+default = true
+
+[[options]]
+id = "short_scene"
+label = "Shorter artwork"
+type = "switch"
+default = false

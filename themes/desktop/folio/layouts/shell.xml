@@ -1,0 +1,25 @@
+<col flex="1" bg="$page">
+  <panel py="6" bg="$page" border-bottom="1" border-color="$border">
+    <widget id="header.bar" />
+  </panel>
+  <when expr="window.width >= 900">
+    <split flex="1">
+      <col width="308" min-w="216" pt="6" bg="$panel" border-right="1" border-color="$border">
+        <widget id="library.panel" />
+      </col>
+      <col flex="1">
+        <widget id="focus.panel" />
+      </col>
+    </split>
+  </when>
+  <when expr="window.width &lt; 900">
+    <split flex="1">
+      <col width="166" min-w="160" pt="6" bg="$panel" border-right="1" border-color="$border">
+        <widget id="library.panel" />
+      </col>
+      <col flex="1">
+        <widget id="focus.panel" />
+      </col>
+    </split>
+  </when>
+</col>

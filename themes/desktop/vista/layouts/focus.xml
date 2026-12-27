@@ -1,0 +1,148 @@
+<scroll flex="1">
+  <stack bg="$page">
+    <when expr="game.has_hero">
+      <when expr="!option.short_scene &amp;&amp; panel.width >= 1030 &amp;&amp; window.height >= 920">
+        <panel height="532" />
+      </when>
+      <when expr="!option.short_scene &amp;&amp; panel.width >= 1030 &amp;&amp; window.height &lt; 920 &amp;&amp; window.height >= 740">
+        <panel height="416" />
+      </when>
+      <when expr="(option.short_scene || panel.width &lt; 1030 || window.height &lt; 740) &amp;&amp; window.height >= 610">
+        <panel height="330" />
+      </when>
+      <when expr="window.height &lt; 610"><panel height="284" /></when>
+      <image source="game.hero" inset="0" fit="cover" />
+      <when expr="panel.width >= 800">
+        <panel inset="0" bg="gradient(90deg, $page/74, $page/22, $page/0)" />
+      </when>
+      <when expr="panel.width &lt; 800">
+        <panel inset="0" bg="gradient(90deg, $page/84, $page/45, $page/14)" />
+      </when>
+      <panel inset="0" bg="gradient(180deg, $page/0, $page/0, $page/32, $page)" />
+      <when expr="panel.width >= 620">
+        <col left="36" right="36" bottom="28" gap="22">
+          <col align="start" gap="14">
+            <when expr="option.use_logos &amp;&amp; game.has_logo">
+              <widget id="game.logo" />
+            </when>
+            <when expr="!option.use_logos || !game.has_logo">
+              <when expr="window.height >= 740">
+                <widget id="game.title" size="48" max-w="770" />
+              </when>
+              <when expr="window.height &lt; 740">
+                <widget id="game.title" size="32" max-w="680" />
+              </when>
+            </when>
+            <widget id="game.meta_line" />
+          </col>
+          <row gap="12" align="center" wrap="true">
+            <widget id="game.play_button" width="226" />
+            <row gap="8" align="center">
+              <widget id="game.status_picker" width="174" />
+              <widget id="game.action_buttons" width="78" />
+            </row>
+            <when expr="panel.width >= 910">
+              <spacer />
+              <widget id="game.rating" width="234" />
+            </when>
+          </row>
+        </col>
+      </when>
+      <when expr="panel.width &lt; 620">
+        <col left="20" right="20" bottom="20" gap="14">
+          <when expr="option.use_logos &amp;&amp; game.has_logo">
+            <widget id="game.logo" />
+          </when>
+          <when expr="!option.use_logos || !game.has_logo">
+            <widget id="game.title" size="32" max-w="520" />
+          </when>
+          <widget id="game.meta_line" />
+          <row gap="8" align="center" wrap="true">
+            <widget id="game.play_button" width="148" />
+            <row gap="8" align="center">
+              <widget id="game.status_picker" width="136" />
+              <widget id="game.action_buttons" width="78" />
+            </row>
+          </row>
+        </col>
+      </when>
+    </when>
+    <when expr="!game.has_hero">
+      <col bg="gradient(115deg, $accent/14, $page/0)" padding="24" gap="24">
+        <row gap="22" align="center">
+          <when expr="game.has_cover"><widget id="game.cover" width="122" /></when>
+          <col flex="1" gap="12">
+            <widget id="game.title" size="34" />
+            <widget id="game.meta_line" />
+          </col>
+        </row>
+        <row gap="10" align="center" wrap="true">
+          <widget id="game.play_button" width="156" />
+          <row gap="8" align="center">
+            <widget id="game.status_picker" width="136" />
+            <widget id="game.action_buttons" width="78" />
+          </row>
+        </row>
+        <when expr="panel.width >= 910"><widget id="game.rating" max-w="248" /></when>
+      </col>
+    </when>
+  </stack>
+
+  <when expr="panel.width >= 910">
+    <col gap="22" px="36" pt="8" pb="40">
+      <widget id="game.install_health" />
+      <widget id="game.left_off" />
+      <row gap="32" align="start">
+        <col flex="1" gap="24">
+          <widget id="game.overview" px="1" />
+          <when expr="!game.has_hero &amp;&amp; !game.has_cover">
+            <widget id="game.details" border-top="1" border-color="$ink/12" pt="18" />
+          </when>
+          <widget id="game.screenshots" px="1" />
+          <widget id="game.related" px="1" />
+          <when expr="game.has_hero || game.has_cover">
+            <widget id="game.hltb" border-top="1" border-color="$ink/12" pt="20" />
+          </when>
+          <widget id="game.achievements" px="1" />
+          <widget id="game.media" px="1" />
+          <widget id="game.timeline" px="1" />
+          <widget id="ext.region.focus_panels" px="1" />
+        </col>
+        <col width="382" gap="20">
+          <widget id="game.play_stats" />
+          <when expr="!game.has_hero &amp;&amp; !game.has_cover">
+            <widget id="game.hltb" bg="$panel" padding="18" radius="$card" />
+          </when>
+          <widget id="game.quick_facts" bg="$panel" px="18" py="10" radius="$card" />
+          <when expr="game.has_hero || game.has_cover">
+            <widget id="game.details" border-top="1" border-color="$ink/12" pt="18" />
+          </when>
+          <widget id="game.copies" border-top="1" border-color="$ink/12" pt="18" />
+          <widget id="game.dlc" border-top="1" border-color="$ink/12" pt="18" />
+          <widget id="game.links" border-top="1" border-color="$ink/12" pt="18" />
+        </col>
+      </row>
+    </col>
+  </when>
+  <when expr="panel.width &lt; 910">
+    <col gap="18" px="20" pt="8" pb="32">
+      <widget id="game.install_health" />
+      <widget id="game.left_off" />
+      <widget id="game.play_stats" />
+      <widget id="game.rating" />
+      <widget id="game.overview" px="1" />
+      <widget id="game.screenshots" px="1" />
+      <widget id="game.related" px="1" />
+      <widget id="game.hltb" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.quick_facts" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.details" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.achievements" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.dlc" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.copies" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.media" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.timeline" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="game.links" border-top="1" border-color="$ink/12" pt="18" />
+      <widget id="ext.region.focus_panels" border-top="1" border-color="$ink/12" pt="18" />
+    </col>
+  </when>
+</scroll>
