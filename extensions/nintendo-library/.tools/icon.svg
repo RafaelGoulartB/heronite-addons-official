@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x2=".7" y2="1">
+      <stop stop-color="#ec354e"/>
+      <stop offset="1" stop-color="#880e3c"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#f26556"/>
+      <stop offset="1" stop-color="#ffd08a"/>
+    </linearGradient>
+    <clipPath id="screen">
+      <rect x="70" y="79" width="116" height="98" rx="6"/>
+    </clipPath>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- A handheld at sunset. -->
+  <g transform="rotate(-12 128 128)">
+    <rect x="14" y="73" width="228" height="126" rx="34" fill="#560d32" opacity=".55"/>
+    <rect x="14" y="65" width="228" height="126" rx="34" fill="#fff6e3"/>
+    <rect x="60" y="65" width="136" height="126" fill="#391633"/>
+    <g clip-path="url(#screen)">
+      <rect x="68" y="78" width="120" height="102" fill="url(#sky)"/>
+      <circle cx="144" cy="115" r="22" fill="#fff4b4"/>
+      <path d="M68 127l24-22 45 41 19-13 32 21v26H68z" fill="#e44b55"/>
+      <path d="M68 147l30-19 21 13 44-30 25 17v52H68z" fill="#a62554"/>
+      <path d="M68 158l33-18 33 16 35-17 19 11v30H68z" fill="#5f224e"/>
+    </g>
+    <g fill="#391633">
+      <circle cx="38" cy="105" r="13"/>
+      <circle cx="218" cy="152" r="13"/>
+      <circle cx="218" cy="92" r="5.5"/>
+      <circle cx="218" cy="116" r="5.5"/>
+      <circle cx="206" cy="104" r="5.5"/>
+      <circle cx="230" cy="104" r="5.5"/>
+    </g>
+    <path d="M27 150h22m-11-11v22" stroke="#391633" stroke-linecap="round" stroke-width="8"/>
+  </g>
+</svg>
