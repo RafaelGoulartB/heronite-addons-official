@@ -248,13 +248,16 @@ export class LibraryScan {
       if (excluded(item, get)) return;
       if (!group) {
         const file = download(item, id, get);
+        // A platform row without its files is still incomplete. Never
+        // downgrade a previous install plan based on a missing list.
+        if (file?.needsDetail) {
+          this.skippedDownloads++;
+          return;
+        }
         if (file?.game) {
           this.add(downloadEntry(id, get(item.title) ?? get(file.child.title), file, this.t));
           hasDownload = true;
-        } else if (file?.mismatch || file?.needsDetail) {
-          this.skippedDownloads++;
-          if (pending?.single && file.needsDetail) return;
-        }
+        } else if (file?.mismatch) this.skippedDownloads++;
       }
       if (!pending?.games.length) {
         const { games, incomplete } = keysFor(item, get, this.t, { group, hasDownload });

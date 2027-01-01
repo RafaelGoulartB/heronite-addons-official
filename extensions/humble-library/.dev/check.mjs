@@ -764,7 +764,8 @@ test("a missing detail on a later sync cannot overwrite a mixed purchase's PC pl
     const h = host({ connected: true, page: () => page([purchase, row(9)]), details: () => response });
     await h.sync();
     assert.equal(h.games[0].find(g => g.storeGameId === id(1)).installPlan.kind, "pc-download");
-    for (response of [{ status: 404 }, html]) {
+    const missingFiles = details(drm(1, [{ platform: "windows", downloadStruct: null }]));
+    for (response of [{ status: 404 }, html, details(drm(1, [])), missingFiles]) {
       await h.sync();
       assert.equal(h.info.last.skippedDownloads, 1);
       assert.deepEqual(h.games.at(-1).map(g => g.storeGameId), [id(9)]);
