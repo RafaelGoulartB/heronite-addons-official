@@ -17,6 +17,7 @@ const TEXT = {
     syncing: "Reading purchases…",
     progress: (n, total) => n + " of " + total + " purchases checked…",
     synced: n => n === 1 ? "1 game synced" : n + " games synced",
+    skippedGroups: n => n === 1 ? "1 purchase group skipped" : n + " purchase groups skipped",
     last: "Last sync",
     done: "Done",
     failed: "Could not sync Humble Bundle. Try again later.",
@@ -42,6 +43,7 @@ const TEXT = {
     syncing: "Lendo compras…",
     progress: (n, total) => n + " de " + total + " compras verificadas…",
     synced: n => n === 1 ? "1 jogo sincronizado" : n + " jogos sincronizados",
+    skippedGroups: n => n === 1 ? "1 grupo de compras ignorado" : n + " grupos de compras ignorados",
     last: "Última sincronização",
     done: "Concluir",
     failed: "Não foi possível sincronizar o Humble Bundle. Tente mais tarde.",
@@ -65,14 +67,15 @@ function summary(t, last) {
   const iso = new Date(last.at).toISOString();
   const date = iso.slice(0, 10);
   const day = t === TEXT.pt ? date.split("-").reverse().join("/") : date;
-  return t.synced(last.count) + " · " + day + " " + iso.slice(11, 16) + " UTC";
+  const skipped = last.skippedGroups ? " · " + t.skippedGroups(last.skippedGroups) : "";
+  return t.synced(last.count) + skipped + " · " + day + " " + iso.slice(11, 16) + " UTC";
 }
 
 function status(t, info) {
   if (info.issue) return { tone: "warning", text: t[info.issue] };
   if (!info.connected) return { tone: "muted", text: t.disconnected };
   if (!info.last) return { tone: "neutral", text: t.ready };
-  return { tone: "success", text: summary(t, info.last) };
+  return { tone: info.last.skippedGroups ? "warning" : "success", text: summary(t, info.last) };
 }
 
 async function publish(ctx, info) {
@@ -126,7 +129,7 @@ export async function syncJob({ serial }, ctx) {
       return { issue };
     }
     pending = null;
-    await save(ctx, { connected: true, last: { at: Date.now(), count } });
+    await save(ctx, { connected: true, last: { at: Date.now(), count, skippedGroups: scan.skippedGroups } });
     return { count };
   } catch {
     pending = null;

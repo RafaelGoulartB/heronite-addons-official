@@ -15,7 +15,7 @@ const row = (n, props) => ({
 });
 const rows = count => Array.from({ length: count }, (_, i) => row(i));
 const page = (results, number = 1, total = results.length) => {
-  const pagination = { page: number, totalDocs: total, totalPages: Math.max(1, Math.ceil(total / 100)) };
+  const pagination = { page: number, totalDocs: total, totalPages: Math.max(1, Math.ceil(total / 50)) };
   return '0:{"a":"$@1"}\n1:' + JSON.stringify({ success: true, results, pagination }) + "\n";
 };
 
@@ -164,8 +164,8 @@ test("a successful interactive sign-in reads only Purchased and projects safe ga
 test("honors the page cursor, reads references and joins batches before a single write", async () => {
   const data = rows(1501);
   const h = host({ connected: true, page: n => {
-    const items = data.slice(100 * (n - 1), n * 100);
-    if (n === 16) {
+    const items = data.slice(50 * (n - 1), n * 50);
+    if (n === 31) {
       items[0].title = "$a";
       return 'a:T7,🌟\nOK' + page(items, n, data.length);
     }
@@ -175,19 +175,31 @@ test("honors the page cursor, reads references and joins batches before a single
   assert.equal(h.games.length, 1);
   assert.equal(h.games[0].length, 1501);
   assert.equal(h.games[0].at(-1).title, "🌟 OK");
-  assert.match(h.requests.at(-1).body, /name="_1_cursor"\r\n\r\n1600\r\n/);
+  assert.match(h.requests.at(-1).body, /name="_1_cursor"\r\n\r\n1550\r\n/);
   assert.match(h.status.text, /1501 games/);
+});
+
+test("reports skipped purchase groups in both languages without importing them as games", async () => {
+  const h = host({ connected: true, page: () => page([row(1), { id: "group-1", itemType: "entitlement-group" }]) });
+  await h.sync();
+  assert.equal(h.games[0].length, 1);
+  assert.equal(h.info.last.skippedGroups, 1);
+  assert.equal(h.status.tone, "warning");
+  assert.match(h.status.text, /1 game synced.*1 purchase group skipped/);
+  h.language = "pt-BR";
+  await onEvent({ name: "startup" }, h);
+  assert.match(h.status.text, /1 grupo de compras ignorado/);
 });
 
 test("changed totals, missing rows, duplicates, bad references and mixed accounts never replace a good sync", async () => {
   const invalid = [
-    page([row(100)], 2, 102), page([], 2, 101), page([row(0)], 2, 101),
-    page([row(100, { title: "$f" })], 2, 101), page([row(100, { userId: "other" })], 2, 101),
-    page([row(100)], 1, 101), page([row(100, { title: "" })], 2, 101),
-    page([row(100, { itemType: null })], 2, 101),
+    page([row(50)], 2, 52), page([], 2, 51), page([row(0)], 2, 51),
+    page([row(50, { title: "$f" })], 2, 51), page([row(50, { userId: "other" })], 2, 51),
+    page([row(50)], 1, 51), page([row(50, { title: "" })], 2, 51),
+    page([row(50, { itemType: null })], 2, 51),
   ];
   for (const broken of invalid) {
-    const h = host({ connected: true, page: n => n === 1 ? page(rows(100), 1, 101) : broken });
+    const h = host({ connected: true, page: n => n === 1 ? page(rows(50), 1, 51) : broken });
     h.info.last = { at: 12345, count: 12 };
     await h.sync();
     assert.equal(h.games.length, 0);
@@ -205,7 +217,7 @@ test("rejects an ambiguous filter and never sends either action", async () => {
 });
 
 test("a redirect requires another interactive login, rate limits stop and errors stay private", async () => {
-  for (const [status, issue] of [[307, "expired"], [403, "expired"], [429, "limited"], [500, "failed"], [200, "failed"]]) {
+  for (const [status, issue] of [[307, "expired"], [401, "expired"], [403, "failed"], [429, "limited"], [500, "failed"], [200, "failed"]]) {
     const h = host({ connected: true });
     h.reply = () => ({ status, headers: { location: "https://other.invalid/" }, body: "PRIVATE-RAW-ERROR" });
     await h.sync();

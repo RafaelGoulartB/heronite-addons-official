@@ -64,6 +64,7 @@ function call(op, args) {
     assert.equal(args.sessionId, "indiegala");
     assert.equal(args.redirect, "manual");
     assert.equal(args.url, site + expected.path);
+    if (expected.path === userInfo) assert.equal(args.headers?.["User-Agent"], "galaClient");
     assert.ok(args.timeoutMs <= 12000 && args.timeoutMs > 0);
     assert.doesNotMatch(JSON.stringify(args), /cookie|authorization|A1234-B2345-C3456|privateDownload|privateRef/i);
     if (expected.id) {
@@ -192,32 +193,44 @@ try {
   await action();
   assert.match(JSON.stringify(frame.surface), /Desconectar/);
 
-  // Repeated key-only page, an order failure, and a changed Showcase entry.
+  // Never assign purchase IDs while Showcase is missing or incomplete.
+  request(userInfo, { status: 403, body: "" });
+  assert.equal((await sync()).reason, "failed");
+  assert.equal(account.connected, true);
   request(userInfo, library([title("game1", "Renamed"), null]));
+  assert.equal((await sync()).reason, "partial");
+  assert.deepEqual(batches.at(-1).map(g => g.title), ["Renamed"]);
+  assert.match(status.text, /incompleta.*Showcase, Loja, Pacotes/);
+
+  // Retrying after a failure still gives an overlapping purchase its
+  // Showcase ID. A repeated key-only page and a failed order are reported.
+  request(userInfo, library([title("game1", "Renamed")]));
   request(tab("store", 1), page("store", ["privateOrder3"]));
   request(detail("store"), details(steam), "privateOrder3");
   request(tab("store", 2), page("store", ["privateOrder3"]));
   request(tab("bundle", 1), page("bundle", ["privateBundle3", "privateBundle4"]));
   request(detail("bundle"), new Error("privateError"), "privateBundle3");
-  request(detail("bundle"), details(row("Good")), "privateBundle4");
+  request(detail("bundle"), details(row("Renamed") + row("Good")), "privateBundle4");
   request(tab("bundle", 2), page("bundle"));
   assert.equal((await sync()).reason, "partial");
   assert.equal(batches.at(-1)[0].storeGameId, batches[0][0].storeGameId);
   assert.deepEqual(batches.at(-1).map(g => g.title), ["Renamed", "Good"]);
-  assert.match(status.text, /incompleta.*Showcase, Loja, Pacotes/);
+  assert.match(status.text, /incompleta.*Loja, Pacotes/);
   assert.equal(notify.tone, "warning");
 
   // A malformed page or an unrecognized HTML response is never "empty".
   request(userInfo, ok("privateError"));
+  assert.equal((await sync()).reason, "failed");
+  request(userInfo, library([]));
   request(tab("store", 1), ok(page("store", ["privateOrder"]).body.replace(csrf, "")));
   request(tab("bundle", 1), ok("<div>privateChallenge</div>"));
-  assert.equal((await sync()).reason, "failed");
-  assert.equal(status.tone, "danger");
+  assert.equal((await sync()).reason, "partial");
+  assert.equal(status.tone, "warning");
   request(userInfo, library([]));
   noOrders();
   assert.equal((await sync()).total, 0);
   assert.equal(status.tone, "success");
-  assert.equal(batches.length, 3);
+  assert.equal(batches.length, 4);
 
   // A command can stop with more work even when its first eight requests
   // span a single page. Resume it without writing duplicate orders.

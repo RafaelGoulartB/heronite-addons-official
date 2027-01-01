@@ -118,13 +118,28 @@ export async function syncRound(ctx, run, budgetMs) {
     const source = SOURCES[run.source];
     try {
       if (source === "showcase") {
-        collect(run, batch, source, showcase(await send("/login_new/user_info")));
+        // The Showcase endpoint expects IndieGala's client identifier.
+        const body = await send("/login_new/user_info", { headers: { "User-Agent": "galaClient" } });
+        const result = showcase(body);
+        collect(run, batch, source, result);
+        // Purchases are matched to Showcase by title. Until we have the
+        // complete list, writing a purchase could duplicate a Showcase ID
+        // on the next sync. Keep only the verified Showcase rows for now.
+        if (result.partial) {
+          run.failed.add("store");
+          run.failed.add("bundle");
+          break;
+        }
       } else {
         await purchases(ctx, send, source, run, batch);
       }
     } catch (e) {
       if (e instanceof SignedOut || e instanceof Pause || e instanceof Throttled) {
         reason = e instanceof SignedOut ? "expired" : e instanceof Throttled ? "limited" : "more";
+        break;
+      }
+      if (source === "showcase") {
+        reason = "failed";
         break;
       }
       run.failed.add(source);

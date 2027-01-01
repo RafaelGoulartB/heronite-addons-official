@@ -3,8 +3,8 @@
 // The session is Heronite's. Static assets are read without a session.
 const SITE = "https://www.humblebundle.com";
 const LIBRARY = SITE + "/home/library";
-const LIMIT = 100;
-const MAX_PAGES = 200;
+const LIMIT = 50;
+const MAX_PAGES = 400;
 const CHUNKS = "/_next/static/chunks/";
 
 export class SyncError extends Error {}
@@ -182,6 +182,7 @@ function game(row, type, id, get) {
 export class LibraryScan {
   page = 1;
   games = [];
+  skippedGroups = 0;
   seen = new Set();
 
   collect(body) {
@@ -196,6 +197,15 @@ export class LibraryScan {
     for (const result of results) {
       const row = get(result);
       const id = get(row?.id);
+      const kind = get(row?.itemType);
+      requireData(typeof kind === "string" && kind.length > 0);
+      if (kind === "entitlement-group") {
+        // A group links to a separate page. It has no game fields.
+        requireData(typeof id === "string" && id.length > 0 && id.length <= 250 && !this.seen.has(id));
+        this.seen.add(id);
+        this.skippedGroups++;
+        continue;
+      }
       const type = get(row?.type);
       const user = get(row?.userId);
       requireData(typeof user === "string" && user.length > 0 && user.length <= 250);
@@ -205,8 +215,6 @@ export class LibraryScan {
       requireData(typeof type === "string" && /^[\w-]{1,64}$/.test(type));
       requireData(!this.seen.has(id));
       this.seen.add(id);
-      const kind = get(row.itemType);
-      requireData(typeof kind === "string" && kind.length > 0);
       if (kind !== "content-entitlement") continue;
       const entry = game(row, type, id, get);
       if (entry) this.games.push(entry);
@@ -223,7 +231,9 @@ export class LibraryScan {
       const response = await ctx.call("http.request", { redirect: "manual", timeoutMs: 12000, ...request });
       const { status, body } = response;
       if (status === 429 || (status === 503 && response.headers?.["retry-after"])) throw new SyncError("limited");
-      if (request.sessionId && (status === 401 || status === 403 || (status >= 300 && status < 400))) {
+      // A 403 can be a temporary refusal unrelated to login. Keep the
+      // connection until Humble reports a missing or expired session.
+      if (request.sessionId && (status === 401 || (status >= 300 && status < 400))) {
         throw new SyncError("expired");
       }
       if (status !== 200 || typeof body !== "string") throw new SyncError("failed");
