@@ -54,9 +54,12 @@ export function download(item, id, get) {
   if (excluded(item, get) || expired(item, get)) return;
   const children = list(get(item.entitlements)?.downloads, get);
   const child = children.length ? children.find(c => get(c.id) === id) : item;
-  if (!child || excluded(child, get) || expired(child, get)) return;
+  if (!child) return { mismatch: true };
+  if (excluded(child, get) || expired(child, get)) return;
   const type = get(child.type);
-  if (type && type !== "download_drm_free" && type !== "download" && !list(child.deliveryMethods, get).includes("download")) return;
+  if (type && type !== "download_drm_free" && type !== "download" && !list(child.deliveryMethods, get).includes("download")) {
+    return { mismatch: true };
+  }
   const variants = list(get(child.downloads) ?? item.downloads, get);
   const game = variants.some(v => SYSTEMS.has(get(v.platform)));
   const needsDetail = !variants.length || variants.some(v => PC.includes(get(v.platform)) && get(v.downloadStruct) == null);
@@ -93,7 +96,7 @@ function signedLink(data, build, get) {
 // Heronite. Never submit a redemption, a Choice selection or a click log.
 export async function resolveDownload(id, platform, ctx) {
   if (typeof id !== "string" || !UUID.test(id) || !PC.includes(platform)) return { error: "unavailable" };
-  const { read, verify } = network(ctx);
+  const { read, ready, verify } = network(ctx);
   await verify();
   const url = LIBRARY + "/content/" + id;
   const html = await read({ url, sessionId: "humble", headers: { Accept: "text/html" } });
@@ -101,7 +104,7 @@ export async function resolveDownload(id, platform, ctx) {
   const { item, get } = detail(html);
   if (get(item.id) !== id) return { error: "unavailable" };
   const file = download(item, id, get);
-  const build = file?.builds[platform];
+  const build = file?.builds?.[platform];
   if (!build) return { error: "unavailable" };
 
   const inline = get(file.child.signedUrls);
@@ -112,7 +115,9 @@ export async function resolveDownload(id, platform, ctx) {
 
   const names = scripts(html, "ProductKeysDownloads");
   let action;
-  while (!action) action = await discover(read, names, "getSignedUrlsForEntitlements");
+  // Keep one request for the signing action after module discovery.
+  while (!action && ready(1)) action = await discover(read, names, "getSignedUrlsForEntitlements");
+  if (!action) throw new SyncError("failed");
   const reply = actionResult(await read({
     method: "POST", url, sessionId: "humble", body: JSON.stringify([[id]]),
     headers: {

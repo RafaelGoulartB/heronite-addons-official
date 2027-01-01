@@ -31,9 +31,9 @@ const drm = (n, downloads, props) => row(n, {
   type: "download_drm_free",
   entitlements: { downloads: [{ id: id(n), type: "download_drm_free", downloads, ...props }] },
 });
-const details = (item, other = "") => {
+const details = (item, other = "", chunks = ["static/chunks/downloads.js"]) => {
   const push = text => "<script>self.__next_f.push(" + JSON.stringify([1, text]) + ")</script>";
-  const flight = 'a:I[1,["static/chunks/downloads.js"],"ProductKeysDownloads"]\n' +
+  const flight = 'a:I[1,' + JSON.stringify(chunks) + ',"ProductKeysDownloads"]\n' +
     'b:["$","$La",null,{"userLibraryItem":"$c"}]\nc:' + JSON.stringify(item) + "\n" + other;
   return '<script src="/_next/static/chunks/other.js"></script>' + push(flight.slice(0, 114)) + push(flight.slice(114));
 };
@@ -227,10 +227,10 @@ test("reports skipped purchase groups in both languages without importing them a
   assert.equal(h.games[0].length, 1);
   assert.equal(h.info.last.skippedGroups, 1);
   assert.equal(h.status.tone, "warning");
-  assert.match(h.status.text, /1 game synced.*1 purchase group skipped/);
+  assert.match(h.status.text, /1 game synced.*1 incomplete purchase group/);
   h.language = "pt-BR";
   await onEvent({ name: "startup" }, h);
-  assert.match(h.status.text, /1 grupo de compras ignorado/);
+  assert.match(h.status.text, /1 grupo de compras incompleto/);
 });
 
 test("changed totals, missing rows, duplicates, bad references and mixed accounts never replace a good sync", async () => {
@@ -365,8 +365,9 @@ test("Choice follows only safe group IDs, uses option status and deduplicates Pu
   assert.equal(h.requests.at(-1).url, library + "/group/" + id(90));
   assert.equal(h.requests.at(-1).sessionId, "humble");
   assert.equal(h.requests.at(-1).method, undefined);
-  assert.equal(h.info.last.skippedGroups, 1);
-  assert.deepEqual(h.games[0].map(g => g.storeGameId), [1, 2, 3, 6].map(id));
+  assert.equal(h.info.last.skippedGroups, 2); // Unsafe group ID and unsupported external key.
+  assert.deepEqual(h.games[0].map(g => g.storeGameId), [1, 2, 3, 4, 6, 7].map(id));
+  assert.deepEqual(h.games[0].slice(3).map(g => g.extra.keyState), ["unavailable", "revealed", "unavailable"]);
   assert.match(h.status.text, /1 unselected Choice option/);
   h.language = "pt-BR";
   await onEvent({ name: "startup" }, h);
@@ -378,6 +379,51 @@ test("Choice follows only safe group IDs, uses option status and deduplicates Pu
   assert.equal(picked.installPlan.provider, "gog");
   assert.equal(picked.installPlan.productId, "222");
   assert.doesNotMatch(JSON.stringify([h.calls, h.frames]), /PRIVATE/);
+});
+
+test("an unavailable Choice option replaces the same unselected row without suggesting activation", async () => {
+  const choice = { ...group(90), entitlements: {
+    keys: [key(1, { steamAppId: 123 }), key(2)],
+    redemptionGroups: [{ maxRedemptions: 1, options: [
+      { entitlementId: id(1), eligible: true }, { entitlementId: id(2), eligible: true },
+    ] }],
+  } };
+  const h = host({ connected: true, page: () => page([group(90)]), details: () => details(choice) });
+  await h.sync();
+  assert.equal(h.info.last.choices, 2);
+  assert.equal(h.games[0][0].extra.keyState, "eligible");
+  choice.entitlements.redemptionGroups[0].options[1].redeemed = true;
+  await h.sync();
+  assert.equal(h.info.last.choices, 0);
+  const [unavailable, picked] = h.games[1];
+  assert.equal(unavailable.storeGameId, h.games[0][0].storeGameId);
+  assert.equal(unavailable.extra.keyState, "unavailable");
+  assert.deepEqual(unavailable.installPlan, { kind: "handoff", label: "Choice · Steam · Unavailable · Open Humble", uri: library });
+  assert.equal(picked.extra.keyState, "revealed");
+  assert.equal(h.status.tone, "success");
+  assert.ok(h.requests.every(r => !r.method || r.url === library));
+});
+
+test("groups with unsupported downloads, missing key options or empty details warn once each", async () => {
+  const groups = [
+    { keys: [key(1)] },
+    { keys: [], downloads: drm(2, [variant("linux", file("game.tar"))]).entitlements.downloads },
+    { keys: [key(3, { redeemedAt: "$D2026-11-30" }), key(4)], downloads: [{ id: id(5) }] },
+    { keys: [] },
+  ];
+  const h = host({
+    connected: true, page: () => page(groups.map((_, i) => group(i))),
+    details: ({ url }) => {
+      const n = Number(url.slice(-6));
+      return details({ ...group(n), entitlements: groups[n] });
+    },
+  });
+  await h.sync();
+  assert.equal(h.info.last.skippedGroups, 4);
+  assert.equal(h.status.tone, "warning");
+  assert.deepEqual(h.games[0].map(g => g.storeGameId), [id(3)]);
+  assert.equal(h.games[0][0].extra.keyState, "revealed");
+  assert.ok(h.requests.every(r => !r.method || r.url === library));
 });
 
 test("a changed group or account and a rate limit abort before the single store write", async () => {
@@ -412,6 +458,58 @@ test("incomplete Purchased entries load DRM-free detail pages across jobs withou
   for (const game of h.games[0]) assert.deepEqual(game.installPlan, { kind: "pc-download", platforms: ["windows", "linux"] });
   assert.equal(h.requests.filter(r => r.method).length, 1);
   assert.doesNotMatch(JSON.stringify([h.calls, h.frames]), /PRIVATE|cdn\.humble/);
+});
+
+test("mixed purchases keep the download ID and a distinct stable key ID across inline and detail syncs", async () => {
+  const games = [1, 2, 3].map(n => {
+    const game = drm(n, [variant("windows", file("game.zip"))]);
+    game.entitlements.keys = [key(n === 2 ? 22 : n)];
+    if (n === 1) {
+      game.deliveryMethods = ["download", "steam"];
+      delete game.entitlements.keys[0].type;
+    }
+    return game;
+  });
+  let inline = true;
+  const h = host({
+    connected: true, page: () => page(inline ? games : games.map((game, i) => ({
+      ...game, entitlements: i === 2 ? undefined : { keys: game.entitlements.keys },
+    }))),
+    details: ({ url }) => details(games[Number(url.slice(-6)) - 1]),
+    sign: () => reply({ ok: true, data: signed(cdn + "game.zip") }),
+  });
+  await h.sync();
+  inline = false;
+  await h.sync();
+  for (const batch of h.games) {
+    const downloads = batch.filter(g => g.installPlan.kind === "pc-download");
+    const keys = batch.filter(g => g.installPlan.kind === "handoff");
+    assert.deepEqual(downloads.map(g => g.storeGameId), [1, 2, 3].map(id));
+    assert.deepEqual(keys.map(g => g.storeGameId), ["key-" + id(1), id(22), "key-" + id(3)]);
+    assert.ok(keys.every(g => g.extra.keyState === "unrevealed"));
+  }
+  assert.equal(h.games.length, 2);
+  assert.ok(h.requests.every(r => !r.method || r.url === library));
+  assert.deepEqual(await install(h), { url: cdn + "game.zip", format: "zip" });
+  assert.equal(h.requests.at(-1).body, JSON.stringify([[id(1)]]));
+});
+
+test("missing and mismatched download details report a partial sync and cannot be signed", async () => {
+  const wrong = n => drm(n, [variant("windows", file("game.zip"))], { id: id(9) });
+  const h = host({
+    connected: true, page: () => page([row(1), drm(2), drm(3), wrong(4)]),
+    details: ({ url }) => url === content(2) ? { status: 404 } : details(wrong(Number(url.slice(-6)))),
+  });
+  await h.sync();
+  assert.equal(h.status.tone, "warning");
+  assert.equal(h.info.last.skippedDownloads, 3);
+  assert.match(h.status.text, /1 game synced.*3 downloads skipped/);
+  assert.deepEqual(h.games[0].map(g => g.storeGameId), [id(1)]);
+  h.language = "pt-BR";
+  await onEvent({ name: "startup" }, h);
+  assert.match(h.status.text, /3 downloads ignorados/);
+  for (const n of [2, 3, 4]) assert.deepEqual(await install(h, "windows", n), { error: "unavailable" });
+  assert.ok(h.requests.every(r => !r.method || r.url === library));
 });
 
 test("only available matching builds become plans, excluding books, extras, patches and split installers", async () => {
@@ -472,6 +570,37 @@ test("resolve installs with the content entitlement, signed action and only the 
   }
   assert.deepEqual([...new Set(h.calls.map(([op]) => op))], ["storage.get", "http.request"]);
   assert.doesNotMatch(JSON.stringify(h.calls), /PRIVATE|cdn\.humble/);
+});
+
+test("install discovery counts UTF-8 bytes and reserves the 32nd request for signing", async () => {
+  const game = drm(1, [variant("windows", file("game.zip"))]);
+  const url = cdn + "game.zip?sig=PRIVATE";
+  const run = async (count, chunk) => {
+    const names = ["downloads.js", ...Array.from({ length: count }, (_, i) => "part" + i + ".js")];
+    const h = host({
+      connected: true, details: () => details(game, "", names),
+      sign: () => reply({ ok: true, data: signed(url) }),
+    });
+    const request = h.reply;
+    h.reply = req => req.url.includes("/chunks/part") ? chunk : request(req);
+    const result = await install(h);
+    assert.ok(h.requests.filter(r => r.url.includes("/_next/")).every(r => !r.sessionId));
+    assert.doesNotMatch(JSON.stringify(h.calls), /PRIVATE/);
+    return { result, requests: h.requests };
+  };
+  // 28 × 200,000 bytes is above the sync continuation threshold, but
+  // leaves room for the final chunk and signing reply in the install job.
+  const ok = await run(28, "é".repeat(90000) + "🌟".repeat(5000));
+  assert.deepEqual(ok.result, { format: "zip", url });
+  assert.equal(ok.requests.length, 32);
+  assert.equal(ok.requests.at(-1).headers["Next-Action"], signer);
+  const tooMany = await run(29, "unrelated");
+  assert.deepEqual(tooMany.result, { error: "failed" });
+  assert.equal(tooMany.requests.length, 31);
+  const tooLarge = await run(28, "🌟".repeat(80000));
+  assert.deepEqual(tooLarge.result, { error: "failed" });
+  assert.ok(tooLarge.requests.length < 31);
+  assert.ok([...tooMany.requests, ...tooLarge.requests].every(r => !r.method));
 });
 
 test("an unexpired inline signed link on a fresh page can resolve a standalone installer", async () => {
@@ -546,6 +675,29 @@ test("install errors are private, bounded and leave the last good sync intact", 
     assert.equal(h.requests.length, 4);
     assert.equal(h.info.last.count, 12);
     assert.doesNotMatch(JSON.stringify(h.calls), /PRIVATE/);
+  }
+});
+
+test("Flight uses the first detail in document order and resolves React element props through references", async () => {
+  const item = { ...group(90), entitlements: { keys: [key(1, { redeemedAt: "$D2026-11-30" })] } };
+  const frame = '0:[["$","div",null,{"userLibraryItem":"$b:0:props:userLibraryItem"}],' +
+    '["$","div",null,{"userLibraryItem":{"id":"PRIVATE-OTHER"}}]]\n';
+  const sync = async element => {
+    const flight = frame + "b:" + JSON.stringify([element]) + '\nc:{"userLibraryItem":"$d"}\nd:' + JSON.stringify(item) + "\n";
+    const h = host({
+      connected: true, page: () => page([group(90)]),
+      details: () => "<script>self.__next_f.push(" + JSON.stringify([1, flight]) + ")</script>",
+    });
+    await h.sync();
+    assert.doesNotMatch(JSON.stringify(h.calls), /PRIVATE/);
+    return h;
+  };
+  const ok = await sync(["$", "$La", null, "$c"]);
+  assert.equal(ok.games[0][0].storeGameId, id(1));
+  for (const invalid of [["plain", "$La", null, "$c"], ["$", "$La", null, "$b:0:props"]]) {
+    const bad = await sync(invalid);
+    assert.equal(bad.info.issue, "incomplete");
+    assert.equal(bad.games.length, 0);
   }
 });
 

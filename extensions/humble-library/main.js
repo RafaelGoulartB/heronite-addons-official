@@ -35,7 +35,8 @@ const TEXT = {
     synced: n => n === 1 ? "1 game synced" : n + " games synced",
     choices: n => n === 1 ? "1 unselected Choice option" : n + " unselected Choice options",
     expiredKeys: n => n === 1 ? "1 expired key" : n + " expired keys",
-    skippedGroups: n => n === 1 ? "1 purchase group skipped" : n + " purchase groups skipped",
+    skippedGroups: n => n === 1 ? "1 incomplete purchase group" : n + " incomplete purchase groups",
+    skippedDownloads: n => n === 1 ? "1 download skipped" : n + " downloads skipped",
     last: "Last sync",
     done: "Done",
     failed: "Could not sync Humble Bundle. Try again later.",
@@ -77,7 +78,8 @@ const TEXT = {
     synced: n => n === 1 ? "1 jogo sincronizado" : n + " jogos sincronizados",
     choices: n => n === 1 ? "1 opção do Choice não selecionada" : n + " opções do Choice não selecionadas",
     expiredKeys: n => n === 1 ? "1 chave expirada" : n + " chaves expiradas",
-    skippedGroups: n => n === 1 ? "1 grupo de compras ignorado" : n + " grupos de compras ignorados",
+    skippedGroups: n => n === 1 ? "1 grupo de compras incompleto" : n + " grupos de compras incompletos",
+    skippedDownloads: n => n === 1 ? "1 download ignorado" : n + " downloads ignorados",
     last: "Última sincronização",
     done: "Concluir",
     failed: "Não foi possível sincronizar o Humble Bundle. Tente mais tarde.",
@@ -114,6 +116,7 @@ function summary(t, last) {
   if (last.choices) parts.push(t.choices(last.choices));
   if (last.expiredKeys) parts.push(t.expiredKeys(last.expiredKeys));
   if (last.skippedGroups) parts.push(t.skippedGroups(last.skippedGroups));
+  if (last.skippedDownloads) parts.push(t.skippedDownloads(last.skippedDownloads));
   parts.push(day + " " + iso.slice(11, 16) + " UTC");
   return parts.join(" · ");
 }
@@ -122,7 +125,7 @@ function status(t, info) {
   if (info.issue) return { tone: "warning", text: t[info.issue] };
   if (!info.connected) return { tone: "muted", text: t.disconnected };
   if (!info.last) return { tone: "neutral", text: t.ready };
-  return { tone: info.last.skippedGroups ? "warning" : "success", text: summary(t, info.last) };
+  return { tone: info.last.skippedGroups || info.last.skippedDownloads ? "warning" : "success", text: summary(t, info.last) };
 }
 
 async function publish(ctx, info) {
@@ -180,7 +183,8 @@ export async function syncJob({ serial }, ctx) {
     pending = null;
     const choices = scan.games.filter(g => g.extra?.choice && g.extra.keyState === "eligible").length;
     const expiredKeys = scan.games.filter(g => g.extra?.keyState === "expired").length;
-    await save(ctx, { connected: true, last: { at: Date.now(), count, choices, expiredKeys, skippedGroups: scan.skippedGroups } });
+    const { skippedGroups, skippedDownloads } = scan;
+    await save(ctx, { connected: true, last: { at: Date.now(), count, choices, expiredKeys, skippedGroups, skippedDownloads } });
     return { count };
   } catch {
     pending = null;

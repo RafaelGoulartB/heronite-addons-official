@@ -10,17 +10,41 @@ export function requireData(condition) {
 
 export const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
-// Heronite allows 32 requests, 2 MiB per response and 6 MiB per invocation.
-// Reserve space for the next full response (at most 3 UTF-8 bytes per code unit).
+const MAX_REQUESTS = 32;
+const MAX_RESPONSE = 2 * 1024 * 1024;
+const MAX_TOTAL = 6 * 1024 * 1024;
+
+function utf8Width(cp) {
+  return cp < 128 ? 1 : cp < 2048 ? 2 : cp < 65536 ? 3 : 4;
+}
+
+// The extension runtime has no TextEncoder.
+function byteLength(body) {
+  let bytes = 0;
+  for (let i = 0; i < body.length; i++) {
+    const cp = body.codePointAt(i);
+    bytes += utf8Width(cp);
+    if (cp >= 65536) i++;
+  }
+  return bytes;
+}
+
 export function network(ctx) {
   let count = 0, bytes = 0;
-  const ready = () => count < 18 && bytes < 4 * 1024 * 1024;
+  const ready = (reserve = 0) => count + reserve < MAX_REQUESTS && bytes < MAX_TOTAL;
+  // Sync can resume in another job. Leave room for a full response and
+  // keep batches short at 1 req/s. An install must finish in one job.
+  const canContinueSync = () => count < 18 && bytes <= MAX_TOTAL - MAX_RESPONSE;
   async function read(request) {
     if (!ready()) throw new SyncError("failed");
     const response = await ctx.call("http.request", { redirect: "manual", timeoutMs: 12000, ...request });
     const { status, body } = response;
     count++;
-    if (typeof body === "string") bytes += 3 * body.length;
+    if (typeof body === "string") {
+      const size = byteLength(body);
+      bytes += size;
+      if (size > MAX_RESPONSE || bytes > MAX_TOTAL) throw new SyncError("failed");
+    }
     if (status === 429 || (status === 503 && response.headers?.["retry-after"])) throw new SyncError("limited");
     if (request.sessionId && (status === 401 || (status >= 300 && status < 400))) throw new SyncError("expired");
     if (status === 404 && request.url.startsWith(LIBRARY + "/") && !request.method) return null;
@@ -35,7 +59,7 @@ export function network(ctx) {
     const session = JSON.parse(await read({ url: SITE + "/api/auth/session-status", sessionId: "humble" }));
     if (session?.status !== "authenticated") throw new SyncError("expired");
   }
-  return { ready, read, verify };
+  return { ready, canContinueSync, read, verify };
 }
 
 // Read only the JSON string in Flight's data pushes. A record can be
@@ -69,7 +93,7 @@ export function scripts(html, component) {
   for (const match of [...html.matchAll(/<script\b[^>]*\bsrc=["'](?:https:\/\/www\.humblebundle\.com)?\/_next\/static\/chunks\/([\w.~\-]+\.js)(?:\?[^"']*)?["']/gi)].reverse()) {
     add(match[1]);
   }
-  return [...names].slice(0, 24);
+  return [...names].slice(0, MAX_REQUESTS);
 }
 
 // Never send the web session to a chunk, evaluate site code, or fall back
@@ -92,7 +116,7 @@ function textEnd(body, start, bytes) {
   let i = start;
   while (bytes > 0 && i < body.length) {
     const cp = body.codePointAt(i);
-    bytes -= cp < 128 ? 1 : cp < 2048 ? 2 : cp < 65536 ? 3 : 4;
+    bytes -= utf8Width(cp);
     i += cp < 65536 ? 1 : 2;
   }
   requireData(bytes === 0);
@@ -126,22 +150,25 @@ function flight(body) {
   }
   // Next may reuse either an entire record or a value nested inside
   // one (for example "$1:results:0:userId"). Only follow own fields.
-  function resolve(value, depth) {
+  function resolve(value, budget) {
     if (typeof value !== "string" || !value.startsWith("$")) return value;
     if (value === "$undefined") return undefined;
     if (value.startsWith("$$")) return value.slice(1);
     if (value.startsWith("$D")) return value.slice(2);
-    requireData(depth < 12 && value.length <= 500);
+    requireData(budget.refs-- > 0 && value.length <= 500);
     const [id, ...path] = value.slice(1).split(":");
     requireData(/^[0-9a-f]+$/.test(id) && models.has(id) && path.length <= 12);
     let result = models.get(id);
-    for (const field of path) {
+    for (let field of path) {
+      if (typeof result === "string") result = resolve(result, budget);
+      // Flight addresses the props of ["$", type, key, props] by name.
+      if (field === "props" && Array.isArray(result) && result[0] === "$") field = "3";
       requireData(result && typeof result === "object" && Object.hasOwn(result, field));
       result = result[field];
     }
-    return resolve(result, depth + 1);
+    return resolve(result, budget);
   }
-  return { models, get: value => resolve(value, 0) };
+  return { models, get: value => resolve(value, { refs: 12 }) };
 }
 
 // The action's result is the model named by the root's promise.
@@ -165,7 +192,7 @@ export function detail(html) {
         const item = get(value.userLibraryItem);
         if (item) return { item, get };
       }
-      for (const child of Object.values(value)) {
+      for (const child of Object.values(value).reverse()) {
         if (child && typeof child === "object") stack.push(child);
       }
     }

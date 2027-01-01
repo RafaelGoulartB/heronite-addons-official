@@ -87,12 +87,15 @@ function selections(items, keys, get) {
   return options;
 }
 
-function keysFor(item, get, t, group) {
+function keysFor(item, get, t, { group = false, hasDownload = false } = {}) {
   const items = get(item.entitlements);
   const keys = list(items?.keys, get);
   const options = selections(items, keys, get);
   const choice = group || /\bHumble (Choice|Monthly)\b/i.test(get(item.subTitle) ?? "");
   const games = [];
+  // A group's downloads cannot be resolved safely through /content/<id>
+  // without a matching Purchased entry. Report unsupported groups once.
+  let incomplete = group && (!keys.length || list(items?.downloads, get).length > 0);
   // Some Purchased rows supply the key fields directly. A group never
   // represents a single game, so use only its actual child entitlements.
   if (!keys.length && !group) keys.push(item);
@@ -100,16 +103,26 @@ function keysFor(item, get, t, group) {
   for (const key of keys) {
     const id = get(key.id) ?? (single ? get(item.id) : undefined);
     const methods = [get(key.keyIntegrationId), get(key.type), ...list(key.deliveryMethods, get)];
-    if (single && !methods.some(Boolean)) methods.push(get(item.type));
+    if (single && !methods.some(Boolean)) methods.push(get(item.type), ...list(item.deliveryMethods, get));
     const store = methods.find(name => typeof name === "string" && Object.hasOwn(STORES, name));
-    if (!store || typeof id !== "string" || !UUID.test(id) || excluded(key, get)) continue;
+    if (excluded(key, get)) continue;
+    if (!store || typeof id !== "string" || !UUID.test(id)) {
+      incomplete = true;
+      continue;
+    }
     const option = options.get(id);
     const picked = revealed(key, get) || (single && revealed(item, get)) || option === "picked";
     const ended = expired(item, get) || expired(key, get);
     const keyless = store.endsWith("_keyless") || store === "nintendo_direct" || get(key.directRedeem) === true;
+    if (group && !option && !picked) {
+      incomplete = true;
+      continue;
+    }
+    // Heronite upserts games. Refresh options that previously showed
+    // "Not selected" when the group fills up or eligibility changes.
     let state;
     if (picked) state = keyless ? "redeemed" : "revealed";
-    else if (option === "unavailable" || (group && !option)) continue;
+    else if (option === "unavailable") state = "unavailable";
     else if (ended) state = "expired";
     else if (get(key.outOfStock) || (single && get(item.outOfStock))) state = "outOfStock";
     else if (option === "eligible") state = "eligible";
@@ -122,15 +135,20 @@ function keysFor(item, get, t, group) {
       const link = product(key, store, get) ?? (single ? product(item, store, get) : undefined);
       if (link) Object.assign(plan, link);
     }
-    const title = single ? get(item.title) : get(key.title);
-    if (!single && !title) continue;
-    // A single Purchased key keeps its v1.0 row ID even when Humble
-    // supplies a different nested ID. Group children use their key IDs.
-    const game = entry(single ? get(item.id) : id, title, plan);
+    const title = single ? get(item.title) ?? get(key.title) : get(key.title);
+    if (!single && !title) {
+      incomplete = true;
+      continue;
+    }
+    // Keep the v1.0 Purchased ID for the download or standalone key.
+    // Mixed purchases use the key's own ID, disambiguating shared IDs.
+    const purchaseId = get(item.id);
+    const keyId = hasDownload && id === purchaseId ? "key-" + id : id;
+    const game = entry(single && !hasDownload ? purchaseId : keyId, title, plan);
     game.extra = { keyPlatform: store, keyState: state, choice };
     games.push(game);
   }
-  return games;
+  return { games, incomplete };
 }
 
 function downloadEntry(id, title, file, t) {
@@ -144,6 +162,7 @@ export class LibraryScan {
   page = 1;
   games = [];
   skippedGroups = 0;
+  skippedDownloads = 0;
   seen = new Set();
   details = [];
   checked = 0;
@@ -194,21 +213,26 @@ export class LibraryScan {
       const type = get(row.type);
       requireData(UUID.test(id) && typeof type === "string" && /^[\w-]{1,64}$/.test(type));
       if (kind !== "content-entitlement" || excluded(row, get)) continue;
-      if (type === "download_drm_free" || type === "download" || list(row.deliveryMethods, get).includes("download")) {
+      const hasDownload = type === "download_drm_free" || type === "download" || list(row.deliveryMethods, get).includes("download") ||
+        list(get(row.entitlements)?.downloads, get).length > 0;
+      const { games } = keysFor(row, get, this.t, { hasDownload });
+      if (hasDownload) {
         const file = download(row, id, get);
-        if (file?.needsDetail) this.details.push({ id });
+        if (file?.mismatch) this.skippedDownloads++;
+        else if (file?.needsDetail) this.details.push({ id, hasKeys: games.length > 0 });
         else if (file?.game) this.add(downloadEntry(id, get(row.title), file, this.t));
       }
-      for (const game of keysFor(row, get, this.t, false)) this.add(game);
+      for (const game of games) this.add(game);
     }
     this.page++;
   }
 
-  async readDetail({ id, group }, read) {
+  async readDetail({ id, group, hasKeys }, read) {
     const url = LIBRARY + (group ? "/group/" : "/content/") + id;
     const html = await read({ url, sessionId: "humble", headers: { Accept: "text/html" } });
     if (!html) {
       if (group) this.skippedGroups++;
+      else this.skippedDownloads++;
       return;
     }
     const { item, get } = detail(html);
@@ -216,18 +240,21 @@ export class LibraryScan {
     const user = get(item.userId);
     if (user != null) this.checkUser(user);
     if (excluded(item, get)) return;
-    if (group) {
-      if (!get(item.entitlements)?.keys) this.skippedGroups++;
-      else for (const game of keysFor(item, get, this.t, true)) this.add(game);
-    } else {
+    if (!group) {
       const file = download(item, id, get);
       if (file?.game) this.add(downloadEntry(id, get(item.title) ?? get(file.child.title), file, this.t));
+      else if (file?.mismatch || file?.needsDetail) this.skippedDownloads++;
+    }
+    if (!hasKeys) {
+      const { games, incomplete } = keysFor(item, get, this.t, { group, hasDownload: !group });
+      if (group && incomplete) this.skippedGroups++;
+      for (const game of games) this.add(game);
     }
   }
 
   async batch(ctx) {
-    const { read, ready, verify } = network(ctx);
-    while (ready()) {
+    const { read, canContinueSync, verify } = network(ctx);
+    while (canContinueSync()) {
       if (!this.verified) {
         await verify();
         this.verified = true;
