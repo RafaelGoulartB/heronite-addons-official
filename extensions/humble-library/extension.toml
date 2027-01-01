@@ -1,11 +1,11 @@
 api = 1
 id = "humble-library"
 name = "Humble Bundle Library"
-version = "1.0.0"
+version = "1.1.0"
 author = "Heronite"
 license = "MIT"
 homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/humble-library"
-description = "Sync games from the Purchased tab of your Humble Bundle library. Read-only and unaffiliated with Humble Bundle."
+description = "Sync purchases and Choice, check key status and install supported DRM-free games. Unaffiliated with Humble Bundle."
 main = "main.js"
 memory = "64MB"
 
@@ -13,7 +13,7 @@ memory = "64MB"
 on = ["startup", "event:settings.changed"]
 
 [permissions.network]
-hosts = ["www.humblebundle.com"]
+hosts = ["www.humblebundle.com", "cdn.humble.com"]
 rate = "1/s"
 
 [permissions.auth]
@@ -29,6 +29,7 @@ store = true
 [library]
 store = "humble"
 name = "Humble Bundle"
+install = ["pc-download", "handoff"]
 
 [[data]]
 key = "status"
@@ -70,7 +71,7 @@ label = "Sync library"
 action = "sync"
 
 [translations.pt-BR]
-"Sync games from the Purchased tab of your Humble Bundle library. Read-only and unaffiliated with Humble Bundle." = "Sincronize os jogos da aba Purchased da sua biblioteca do Humble Bundle. Somente leitura, sem vínculo com o Humble Bundle."
+"Sync purchases and Choice, check key status and install supported DRM-free games. Unaffiliated with Humble Bundle." = "Sincronize compras e jogos do Choice, confira o estado das chaves e instale jogos sem DRM compatíveis. Sem vínculo com o Humble Bundle."
 "Account and sign-in" = "Conta e login"
 "Sync library" = "Sincronizar biblioteca"
 "Last sync" = "Última sincronização"
