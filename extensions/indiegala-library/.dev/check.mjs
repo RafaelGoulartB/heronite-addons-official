@@ -59,6 +59,7 @@ const storeGame = (name, links) => item('<div class="' + prefix + 'title-row">' 
 const bundleGame = (name, url) => bundle(name, "INDIEGALA").replace("'serial':", "'download_url': '" + url + "', 'serial':");
 
 let account, status, frame, notify, route, purchases;
+let purchaseCalls = 0;
 let language = "en";
 let failWrite = false;
 const batches = [];
@@ -92,6 +93,7 @@ function call(op, args) {
     return expected.reply;
   }
   checkPrivate(args);
+  if (args.key === "purchases") purchaseCalls++;
   switch (op) {
     case "app.info": return { language };
     case "app.navigate": route = args.route; return true;
@@ -101,6 +103,7 @@ function call(op, args) {
       assert.equal(args.key, "account"); return account ?? null;
     case "storage.set":
       if (args.key === "purchases") {
+        assert.ok(Buffer.byteLength(JSON.stringify(args.value)) <= 1024 * 1024);
         for (const [key, loc] of Object.entries(args.value)) {
           assert.match(key, /^-?\d+$/);
           if (loc === null) continue;
@@ -310,6 +313,90 @@ async function purchaseInstalls() {
   console.log("Store and Bundle install checks passed (fresh order, keys, ambiguity, moved orders)");
 }
 
+async function partialPurchases() {
+  const win = cdn + "/win/Game.zip?sig=privateSync";
+  const fresh = win.replace("Sync", "Fresh");
+  const game = (name, url = win) => storeGame(name, button(url, "Windows"));
+  const order = (kind, html) => {
+    const id = kind === "store" ? "privateCart" : "privateBundle";
+    request(tab(kind, 1), page(kind, [id]));
+    request(detail(kind), details(html), id);
+  };
+  const store = html => {
+    request(userInfo, library([]));
+    order("store", html);
+    request(tab("store", 2), page("store"));
+  };
+  const bundleOrder = html => {
+    order("bundle", html);
+    request(tab("bundle", 2), page("bundle"));
+  };
+  store(game("Prior") + game("Conflict") + game("Changed") + row("Repeated"));
+  bundleOrder(game("Original") + game("REPEATED"));
+  assert.equal((await sync()).reason, "done");
+  assert.deepEqual(await resolve("purchase:repeated"), unavailable);
+
+  // Missing or incomplete Showcase must not even access the order index.
+  // Distinct product ids sharing a title still have independent builds.
+  const before = purchaseCalls;
+  request(userInfo, library([title("a", "Same"), title("b", "Same"), title("c", null), title("c", "Third"),
+    title("d", "Fourth"), title("d", null)]));
+  assert.equal((await sync()).reason, "partial");
+  assert.deepEqual(batches.at(-1).map(g => [g.storeGameId, g.installPlan]), [
+    ["showcase:a", plan("windows", "linux")], ["showcase:b", plan("windows", "linux")],
+    ["showcase:c", undefined], ["showcase:d", undefined],
+  ]);
+  request(userInfo, { status: 429, body: "privateThrottle" });
+  assert.equal((await sync()).reason, "limited");
+  assert.equal(purchaseCalls, before);
+
+  // A single unreadable row cannot disable other Store and Bundle games.
+  // Known duplicate titles stay blocked, including when the first row had
+  // no link. An observed loss of build support invalidates only its title.
+  store(game("Prior") + game("Added") + item("privateUnknown") + row("Changed"));
+  bundleOrder(game("New") + game("Repeated") + game("Conflict"));
+  assert.equal((await sync()).reason, "partial");
+  assert.deepEqual(batches.at(-1).map(g => [g.title, g.installPlan]).sort(), [
+    ["Prior", plan("windows")], ["Added", plan("windows")], ["Changed", undefined],
+    ["New", plan("windows")], ["Repeated", undefined], ["Conflict", undefined],
+  ].sort());
+  for (const id of ["changed", "conflict", "repeated"]) assert.deepEqual(await resolve("purchase:" + id), unavailable);
+  order("bundle", game("New", fresh));
+  assert.deepEqual(await resolve("purchase:new"), { url: fresh, format: "zip" });
+
+  // A 429 after reading one order keeps both new and previously validated
+  // routes, and the resolver still rechecks ownership and the selected ZIP.
+  store(game("Newest"));
+  request(tab("bundle", 1), { status: 429, body: "privateThrottle" });
+  assert.equal((await sync()).reason, "limited");
+  assert.deepEqual(batches.at(-1)[0].installPlan, plan("windows"));
+  for (const name of ["Newest", "Prior", "Added"]) {
+    order("store", game(name, fresh));
+    assert.deepEqual(await resolve("purchase:" + name.toLowerCase()), { url: fresh, format: "zip" });
+  }
+  order("bundle", game("Original", fresh));
+  assert.deepEqual(await resolve("purchase:original"), { url: fresh, format: "zip" });
+  order("bundle", game("Other", fresh));
+  assert.deepEqual(await resolve("purchase:original"), unavailable);
+
+  // A partial merge at the index limit cannot evict an existing route or
+  // advertise an install that won't have a saved route.
+  for (let i = Object.keys(purchases).length; i < 20000; i++) purchases[i] = ["store", 1, i];
+  store(game("Overflow") + game("Prior"));
+  request(tab("bundle", 1), { status: 429, body: "privateThrottle" });
+  assert.equal((await sync()).reason, "limited");
+  assert.equal(Object.keys(purchases).length, 20000);
+  assert.deepEqual(batches.at(-1).map(g => g.installPlan), [undefined, plan("windows")]);
+
+  store(game("Repeated"));
+  request(tab("bundle", 1), page("bundle"));
+  assert.equal((await sync()).reason, "done");
+  assert.deepEqual(batches.at(-1)[0].installPlan, plan("windows"));
+  assert.deepEqual(await resolve("purchase:original"), unavailable);
+  assert.equal(pending.length, 0);
+  console.log("Partial and rate-limited scans preserved verified routes and rejected ambiguous titles");
+}
+
 async function largeOrders() {
   const url = cdn + "/packages/win/title.zip?sig=privateBatch";
   const game = (n, link = url) => storeGame("Title " + n, button(link, "Download"));
@@ -362,6 +449,14 @@ try {
   await action("signedin", { ok: false, cancelled: true, error: "privateFailure" });
   assert.match(JSON.stringify(frame.surface), /cancelled/);
   assert.equal(account, undefined);
+  // 1.0.0's www-only jar cannot authorize a developers request.
+  account = { connected: true, reason: "ready" };
+  await invoke("onEvent", { name: "startup" });
+  assert.match(status.text, /Sign in again/);
+  assert.equal((await sync()).reason, "expired");
+  assert.deepEqual(await resolve("showcase:one"), expired);
+  await action();
+  assert.match(JSON.stringify(frame.surface), /Sign in again/);
   await login();
 
   // First sync from the sign-in effect. A second Store page overlaps the
@@ -467,6 +562,7 @@ try {
   console.log("5,001 Showcase games synced in 3 requests and the last resolved in 2");
   await showcaseInstalls();
   await purchaseInstalls();
+  await partialPurchases();
   await largeOrders();
 
   request(userInfo, library([title("game", "Game")]));

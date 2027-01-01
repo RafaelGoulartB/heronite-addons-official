@@ -75,15 +75,20 @@ export function showcase(body) {
     const product = part(row?.prod_id_key_name);
     const developer = part(row?.prod_dev_namespace);
     const id = showcaseId(row);
-    if (!title || !id) {
-      partial = true;
+    if (!title || !id) partial = true;
+    if (!id) continue;
+    const previous = seen.get(id);
+    if (previous) {
+      delete previous.installPlan;
       continue;
     }
-    if (seen.has(id)) {
-      delete seen.get(id).installPlan;
+    // ownedProduct rejects repeated ids even when one title is unreadable.
+    if (!title) {
+      seen.set(id, null);
       continue;
     }
-    const entry = game(id, title, developer && part(row.prod_slugged_name) ? showcasePlatforms(row) : []);
+    const unique = previous === undefined;
+    const entry = game(id, title, unique && developer && part(row.prod_slugged_name) ? showcasePlatforms(row) : []);
     seen.set(id, entry);
     const file = row.prod_dev_image;
     if (product && developer && typeof file === "string" && /^[\w-][\w.-]{0,150}\.(?:jpe?g|png|webp)$/i.test(file) && !SERIAL.test(file)) {

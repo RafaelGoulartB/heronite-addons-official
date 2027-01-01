@@ -3,6 +3,10 @@
 import { SignedOut } from "./lib/indiegala.js";
 import { LOGIN_ID, newSync, syncRound, resolveDownload } from "./lib/sync.js";
 
+// 1.0.0 captured only www cookies. Only a new web sign-in can grant the
+// shared session needed by developers.indiegala.com.
+const JAR_VERSION = 2;
+
 const TEXT = {
   en: {
     about: "Sync your library, then choose Install on a game. Heronite checks for a compatible Windows or Linux ZIP when you install. Key-only items are skipped.",
@@ -92,12 +96,14 @@ function status(t, result) {
 }
 
 async function read(ctx) {
-  return (await ctx.call("storage.get", { key: "account" })) ?? { reason: "out" };
+  const account = (await ctx.call("storage.get", { key: "account" })) ?? { reason: "out" };
+  if (account.connected && account.jarVersion !== JAR_VERSION) return { connected: false, reason: "expired" };
+  return account;
 }
 
 async function save(ctx, account) {
   if (!account.connected || account.reason === "ready") await ctx.call("storage.delete", { key: "purchases" });
-  await ctx.call("storage.set", { key: "account", value: account });
+  await ctx.call("storage.set", { key: "account", value: account.connected ? { ...account, jarVersion: JAR_VERSION } : account });
   await ctx.call("data.set", { key: "status", value: status(await texts(ctx), account) });
 }
 

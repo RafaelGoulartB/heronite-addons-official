@@ -8,6 +8,9 @@ const CLIENT = { headers: { "User-Agent": "galaClient" } };
 const SOURCES = ["showcase", "store", "bundle"];
 const MAX_PAGES = 100;
 const MAX_ORDERS = 1000;
+// Each purchase route takes at most 42 JSON bytes and four host values.
+// Bound both the in-memory scan and the merged 1 MiB / 100,000-value entry.
+const MAX_ROUTES = 20000;
 
 class Pause extends Error {}
 class Throttled extends Error {}
@@ -46,8 +49,8 @@ function network(ctx, deadline) {
 // next sync command. Never save a page, cart id or CSRF token to storage.
 export function newSync() {
   return {
-    source: 0, page: 1, seenOrders: new Set(), games: new Set(), names: new Set(), planned: new Map(),
-    counts: { showcase: 0, store: 0, bundle: 0 }, added: 0, failed: new Set(),
+    source: 0, page: 1, seenOrders: new Set(), names: new Set(), routes: new Map(), planned: [],
+    counts: { showcase: 0, store: 0, bundle: 0 }, total: 0, added: 0, failed: new Set(),
   };
 }
 
@@ -64,20 +67,61 @@ function collect(run, batch, source, result, order) {
   if (result.partial) run.failed.add(source);
   for (const game of result.games) {
     const name = game.title.toLowerCase();
-    if (run.games.has(game.storeGameId) || (source !== "showcase" && run.names.has(name))) {
-      const duplicate = run.planned.get(game.storeGameId);
-      if (duplicate) delete duplicate.game.installPlan;
-      continue;
+    if (source !== "showcase") {
+      const key = fingerprint(game.storeGameId);
+      if (!run.routes.has(key) && run.routes.size >= MAX_ROUTES) {
+        run.failed.add(source);
+        continue;
+      }
+      // A second title match or fingerprint collision disqualifies both,
+      // even across jobs or when only one row had a supported build.
+      const duplicate = run.names.has(name);
+      if (duplicate || run.routes.has(key)) run.routes.set(key, null);
+      else run.routes.set(key, game.installPlan ? [source, run.page, fingerprint(order)] : undefined);
+      if (duplicate) continue;
     }
-    run.games.add(game.storeGameId);
     run.names.add(name);
     run.counts[source]++;
+    run.total++;
     // Store and Bundle use title-based ids. A later order (even in another
     // job) may have that same title. Wait before publishing its install plan.
-    if (source !== "showcase" && game.installPlan) {
-      run.planned.set(game.storeGameId, { game, route: [source, run.page, fingerprint(order)] });
-    } else batch.push(game);
+    if (source !== "showcase" && game.installPlan) run.planned.push(game);
+    else batch.push(game);
   }
+}
+
+async function publishPurchases(ctx, run, batch, complete) {
+  if (!complete && !run.routes.size) return;
+  // Only a complete scan can replace the index or clear known ambiguities.
+  // Missing rows in a partial scan say nothing about previously owned games.
+  const index = complete ? {} : (await ctx.call("storage.get", { key: "purchases" })) ?? {};
+  let size = Object.keys(index).length;
+  for (const [key, route] of run.routes) {
+    const previous = index[key];
+    if (previous === null) continue;
+    if (route === undefined) {
+      // This title was read successfully but has no supported download.
+      if (previous) {
+        delete index[key];
+        size--;
+      }
+      continue;
+    }
+    if (!previous && size >= MAX_ROUTES) {
+      if (route) run.failed.add(route[0]);
+      continue;
+    }
+    // An order may move between pages. A different order for the same
+    // title, however, needs a full scan to rule out a second purchase.
+    const conflict = previous && route && (previous[0] !== route[0] || previous[2] !== route[2]);
+    index[key] = conflict ? null : route;
+    if (!previous) size++;
+  }
+  for (const game of run.planned) {
+    if (!index[fingerprint(game.storeGameId)]) delete game.installPlan;
+    batch.push(game);
+  }
+  await ctx.call("storage.set", { key: "purchases", value: index });
 }
 
 // These POSTs only expand an order. Do not follow download links, reveal
@@ -163,31 +207,16 @@ export async function syncRound(ctx, run, budgetMs) {
     run.page = 1;
     run.seenOrders.clear();
   }
-  if (reason !== "more") {
-    // Keep only numeric fingerprints and page numbers, never account data,
-    // order ids or URLs. A collision or incomplete scan cannot pick a build.
-    const index = {};
-    if (reason === "done" && !run.failed.size) {
-      for (const [id, { game, route }] of run.planned) {
-        const key = fingerprint(id);
-        index[key] = key in index || !game.installPlan ? null : route;
-      }
-    }
-    for (const [id, { game }] of run.planned) {
-      if (!index[fingerprint(id)]) delete game.installPlan;
-      batch.push(game);
-    }
-    if (reason === "done" || run.planned.size) await ctx.call("storage.set", { key: "purchases", value: index });
-  }
+  if (reason !== "more") await publishPurchases(ctx, run, batch, reason === "done" && !run.failed.size);
   // store.sync only upserts. Incomplete responses never remove games.
   for (let i = 0; i < batch.length; i += 5000) {
     const report = await ctx.call("store.sync", { games: batch.slice(i, i + 5000) });
     run.added += report.added;
   }
   if (reason === "done" && run.failed.size) {
-    reason = run.failed.size === SOURCES.length && !run.games.size ? "failed" : "partial";
+    reason = run.failed.size === SOURCES.length && !run.total ? "failed" : "partial";
   }
-  return { reason, counts: { ...run.counts }, total: run.games.size, added: run.added, failed: [...run.failed], at: Date.now() };
+  return { reason, counts: { ...run.counts }, total: run.total, added: run.added, failed: [...run.failed], at: Date.now() };
 }
 
 // Both paths re-check ownership and request only the selected product or
