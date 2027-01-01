@@ -1,10 +1,16 @@
-// IndieGala Library. Heronite owns the web session. Extension storage holds
-// only a local opt-in flag, counts, time and the outcome of the last sync.
-import { LOGIN_ID, newSync, syncRound } from "./lib/sync.js";
+// Heronite owns the web session. Only sync status and a purchase lookup
+// index survive a restart. Download links are resolved on each install.
+import { SignedOut } from "./lib/indiegala.js";
+import { LOGIN_ID, newSync, syncRound, resolveDownload } from "./lib/sync.js";
+
+// 1.0.0 captured only www cookies. Only a new web sign-in can grant the
+// shared session needed by developers.indiegala.com.
+const JAR_VERSION = 2;
 
 const TEXT = {
   en: {
-    about: "Unofficial, read-only integration. Key-only items are skipped. Use IndieGala to download and play.",
+    about: "Sync your library, then choose Install on a game. Heronite checks for a compatible Windows or Linux ZIP when you install. Key-only items are skipped.",
+    guidance: "If a download is unavailable, sync again or disconnect and sign back in. Use IndieGala for games that require GalaClient or use another format.",
     account: "Account and sign-in",
     signIn: "Sign in",
     welcome: "Sign in to IndieGala",
@@ -16,7 +22,7 @@ const TEXT = {
     resume: "Continue sync",
     syncing: "Reading your IndieGala library…",
     disconnect: "Disconnect",
-    confirm: "Stop syncing with this account? Imported games stay in Heronite. The sign-in window may remember your session.",
+    confirm: "Stop syncing and downloading from this account? Imported games stay in Heronite. The sign-in window may remember your session.",
     out: "Sign in to sync your IndieGala library.",
     expired: "IndieGala did not confirm your session. Sign in again.",
     ready: "Ready to check your IndieGala library.",
@@ -31,7 +37,8 @@ const TEXT = {
     showcase: "Showcase", store: "Store", bundle: "Bundles",
   },
   pt: {
-    about: "Integração não oficial e somente leitura. Itens disponíveis apenas por chave são ignorados. Use o IndieGala para baixar e jogar.",
+    about: "Sincronize a biblioteca e selecione Instalar em um jogo. Na instalação, o Heronite procura um ZIP compatível com Windows ou Linux. Itens disponíveis apenas por chave são ignorados.",
+    guidance: "Se o download não estiver disponível, sincronize de novo ou desconecte a conta e entre novamente. Use o IndieGala para jogos que exigem o GalaClient ou usam outro formato.",
     account: "Conta e login",
     signIn: "Entrar",
     welcome: "Entrar no IndieGala",
@@ -43,7 +50,7 @@ const TEXT = {
     resume: "Continuar sincronização",
     syncing: "Lendo sua biblioteca do IndieGala…",
     disconnect: "Desconectar",
-    confirm: "Parar de sincronizar com esta conta? Os jogos importados ficam no Heronite. A janela de login pode manter sua sessão.",
+    confirm: "Parar de sincronizar e baixar jogos desta conta? Os jogos importados ficam no Heronite. A janela de login pode manter sua sessão.",
     out: "Entre para sincronizar sua biblioteca do IndieGala.",
     expired: "O IndieGala não confirmou sua sessão. Entre novamente.",
     ready: "Tudo pronto para verificar sua biblioteca do IndieGala.",
@@ -89,11 +96,14 @@ function status(t, result) {
 }
 
 async function read(ctx) {
-  return (await ctx.call("storage.get", { key: "account" })) ?? { reason: "out" };
+  const account = (await ctx.call("storage.get", { key: "account" })) ?? { reason: "out" };
+  if (account.connected && account.jarVersion !== JAR_VERSION) return { connected: false, reason: "expired" };
+  return account;
 }
 
 async function save(ctx, account) {
-  await ctx.call("storage.set", { key: "account", value: account });
+  if (!account.connected || account.reason === "ready") await ctx.call("storage.delete", { key: "purchases" });
+  await ctx.call("storage.set", { key: "account", value: account.connected ? { ...account, jarVersion: JAR_VERSION } : account });
   await ctx.call("data.set", { key: "status", value: status(await texts(ctx), account) });
 }
 
@@ -127,6 +137,21 @@ async function sync(ctx, budgetMs) {
 
 export async function syncJob(_, ctx) {
   return sync(ctx, 180000);
+}
+
+export async function onResolveInstall({ storeGameId, platform }, ctx) {
+  if (typeof storeGameId !== "string" || (platform !== "windows" && platform !== "linux")) return { error: "unavailable" };
+  try {
+    if (!(await read(ctx)).connected) return { error: "expired" };
+    return await resolveDownload(ctx, storeGameId, platform) ?? { error: "unavailable" };
+  } catch (e) {
+    if (e instanceof SignedOut) {
+      pending = null;
+      await save(ctx, { connected: false, reason: "expired" }).catch(() => {});
+      return { error: "expired" };
+    }
+    return { error: "failed" };
+  }
 }
 
 export async function onCommand({ command }, ctx) {
@@ -194,6 +219,7 @@ export async function onSurface({ surface, phase, state, msg }, ctx) {
   else if (!s.busy && account.reason !== "out") body.push({ type: "banner", ...status(t, account) });
   if (s.busy) body.push({ type: "progress", label: s.busy === "signin" ? t.signingIn : t.syncing, indeterminate: true });
   if (account.connected) {
+    body.push({ type: "text", text: t.guidance, tone: "muted", size: "sm" });
     if (account.counts) {
       body.push({
         type: "row", gap: "loose", wrap: true,

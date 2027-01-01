@@ -1,6 +1,6 @@
-// Only the fields needed by store.sync leave these parsers. The account
-// response and purchase fragments can also contain private account details,
-// serials and signed URLs. Never return a raw row, error or fragment to HUI.
+// Account and order responses can contain credentials, serials and signed
+// links. Only the install resolver may receive a selected download URL.
+import { purchaseDownloads, showcasePlatforms } from "./download.js";
 
 const PREFIX = "profile-private-page-library-";
 const CDN = "https://www.indiegalacdn.com/imgs/devs/";
@@ -27,8 +27,10 @@ function titleOf(raw) {
   return title;
 }
 
-function game(storeGameId, title) {
-  return { storeGameId, title, platform: "pc", installed: false, launch: { kind: "none" } };
+function game(storeGameId, title, platforms) {
+  const entry = { storeGameId, title, platform: "pc", installed: false, launch: { kind: "none" } };
+  if (platforms.length) entry.installPlan = { kind: "pc-download", platforms };
+  return entry;
 }
 
 function part(value) {
@@ -37,25 +39,57 @@ function part(value) {
 
 export class SignedOut extends Error {}
 
-export function showcase(body) {
+function collection(body) {
   const data = JSON.parse(body);
   if (data?.user_found === false || data?.user_found === "false") throw new SignedOut();
   const rows = data?.showcase_content?.content?.user_collection;
   if ((data?.user_found !== true && data?.user_found !== "true") || !Array.isArray(rows)) throw new Error();
+  return rows;
+}
+
+function showcaseId(row) {
+  const slug = part(row?.prod_slugged_name);
+  const id = part(row?.prod_id_key_name) || (slug && "slug/" + slug) ||
+    (Number.isSafeInteger(row?.id) && row.id > 0 && "id-" + row.id);
+  return id ? "showcase:" + id : "";
+}
+
+export function ownedProduct(body, storeGameId, platform) {
+  let product;
+  for (const row of collection(body)) {
+    if (showcaseId(row) !== storeGameId) continue;
+    const developer = part(row.prod_dev_namespace);
+    const slug = part(row.prod_slugged_name);
+    if (product || !developer || !slug || !showcasePlatforms(row).includes(platform)) return null;
+    product = { developer, slug, id: part(row.prod_id_key_name) };
+  }
+  return product;
+}
+
+export function showcase(body) {
   const games = [];
+  const seen = new Map();
   let partial = false;
-  for (const row of rows) {
+  for (const row of collection(body)) {
     const title = titleOf(row?.prod_name);
     const product = part(row?.prod_id_key_name);
     const developer = part(row?.prod_dev_namespace);
-    const slug = part(row?.prod_slugged_name);
-    const id = product || (slug && "slug/" + slug) ||
-      (Number.isSafeInteger(row?.id) && row.id > 0 && "id-" + row.id);
-    if (!title || !id) {
-      partial = true;
+    const id = showcaseId(row);
+    if (!title || !id) partial = true;
+    if (!id) continue;
+    const previous = seen.get(id);
+    if (previous) {
+      delete previous.installPlan;
       continue;
     }
-    const entry = game("showcase:" + id, title);
+    // ownedProduct rejects repeated ids even when one title is unreadable.
+    if (!title) {
+      seen.set(id, null);
+      continue;
+    }
+    const unique = previous === undefined;
+    const entry = game(id, title, unique && developer && part(row.prod_slugged_name) ? showcasePlatforms(row) : []);
+    seen.set(id, entry);
     const file = row.prod_dev_image;
     if (product && developer && typeof file === "string" && /^[\w-][\w.-]{0,150}\.(?:jpe?g|png|webp)$/i.test(file) && !SERIAL.test(file)) {
       entry.coverUrl = CDN + developer + "/products/" + product + "/prodmain/" + file;
@@ -95,29 +129,35 @@ export function orders(ctx, body, source) {
 }
 
 // Some bundles only supply the name in a Python-style "bundle_item"
-// literal. Pick just the two quoted fields, including escaped apostrophes.
+// literal. Pick just the requested quoted field, including escaped apostrophes.
 function field(record, key) {
   const value = new RegExp("['\"]" + key + "['\"]\\s*:\\s*(?:'((?:[^'\\\\]|\\\\.)*)'|\"((?:[^\"\\\\]|\\\\.)*)\")").exec(record);
   return (value?.[1] ?? value?.[2] ?? "").replace(/\\(['"\\])/g, "$1");
 }
 
-function purchaseName(item, source) {
+function purchase(item, source) {
   if (item.all("." + PREFIX + "key-serial").length) return null;
-  let name;
+  let name, bundleUrl;
   if (source === "bundle") {
     const record = item.text("pre.display-none");
     if (record && record.length <= 32768) {
-      if (field(record, "type").toUpperCase() === "STEAM") return null;
+      const type = field(record, "type").toUpperCase();
+      if (type && type !== "INDIEGALA") return null;
       name = field(record, "name");
+      bundleUrl = field(record, "download_url");
     }
   }
-  const visible = item.all("." + PREFIX + "title-row, ." + PREFIX + "title-row-full")[0];
+  const titles = item.all("." + PREFIX + "title-row, ." + PREFIX + "title-row-full");
+  const visible = titles[0];
+  const bundleTitle = titleOf(name);
   // Never take the text of an entire purchase or a row with key controls.
   if (visible && !visible.all("input, textarea, pre, button, script").length) name = visible.text() || name;
-  return titleOf(name);
+  const title = titleOf(name);
+  if (titles.length > 1 || (bundleTitle && bundleTitle.toLowerCase() !== title.toLowerCase())) return { title, builds: {} };
+  return { title, builds: purchaseDownloads(item, bundleUrl) };
 }
 
-export function contents(ctx, body, source) {
+function purchaseItems(ctx, body) {
   let data;
   try {
     data = JSON.parse(body);
@@ -126,17 +166,36 @@ export function contents(ctx, body, source) {
     data = JSON.parse(body.replace(/[\r\n\t]/g, " "));
   }
   if (data?.status !== "ok" || typeof data.html !== "string") throw new Error();
-  const games = [];
   const items = ctx.html.parse(data.html).all("li." + PREFIX + "subitem");
   if (!items.length) throw new Error();
+  return items;
+}
+
+export function contents(ctx, body, source) {
+  const items = purchaseItems(ctx, body);
+  const games = [];
   let partial = items.length >= 500;
   for (const item of items) {
-    const title = purchaseName(item, source);
-    if (title === null) continue;
+    const row = purchase(item, source);
+    if (!row) continue;
+    const { title, builds } = row;
     // Store rows have no dependable public product id. Use the same identity
     // for matching Store and Bundle downloads, independent of order and page.
-    if (title) games.push(game("purchase:" + title.toLowerCase(), title));
+    if (title) games.push(game("purchase:" + title.toLowerCase(), title, Object.keys(builds).filter(p => builds[p])));
     else partial = true;
   }
   return { games, partial };
+}
+
+export function purchaseDownload(ctx, body, source, storeGameId, platform) {
+  const items = purchaseItems(ctx, body);
+  if (items.length >= 500) return null;
+  let match;
+  for (const item of items) {
+    const row = purchase(item, source);
+    if (!row || !row.title || "purchase:" + row.title.toLowerCase() !== storeGameId) continue;
+    if (match || !row.builds[platform]) return null;
+    match = { url: row.builds[platform], format: "zip" };
+  }
+  return match;
 }

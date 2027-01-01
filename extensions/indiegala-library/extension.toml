@@ -1,11 +1,11 @@
 api = 1
 id = "indiegala-library"
 name = "IndieGala Library"
-version = "1.0.0"
+version = "1.1.0"
 author = "Heronite"
 license = "MIT"
 homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/indiegala-library"
-description = "Import Showcase games and supported Store and Bundle downloads from IndieGala. Read-only and unofficial. Excludes key-only items."
+description = "Import IndieGala games and install compatible Windows and Linux ZIPs from Showcase, Store and Bundles. Unofficial. Excludes key-only items."
 main = "main.js"
 memory = "64MB"
 
@@ -13,14 +13,14 @@ memory = "64MB"
 on = ["startup", "event:settings.changed"]
 
 [permissions.network]
-hosts = ["www.indiegala.com"]
+hosts = ["indiegala.com", "www.indiegala.com", "developers.indiegala.com", "content.indiegalacdn.com"]
 rate = "1/s"
 
 [permissions.auth]
-# The login helper matches a URL prefix. Wait for the library, then check
-# the session with IndieGala before reporting a successful sync.
+# IndieGala shares its session between www (library) and developers (product
+# details). The download CDN is outside this cookie domain.
 web_login = [
-  { id = "indiegala", start = "https://www.indiegala.com/login?next=%2Flibrary", done = "https://www.indiegala.com/library", session_for = "www.indiegala.com" },
+  { id = "indiegala", start = "https://www.indiegala.com/login?next=%2Flibrary", done = "https://www.indiegala.com/library", session_for = "indiegala.com" },
 ]
 
 [permissions.library]
@@ -29,6 +29,7 @@ store = true
 [library]
 store = "indiegala"
 name = "IndieGala"
+install = ["pc-download"]
 
 [[data]]
 key = "status"
@@ -70,7 +71,7 @@ label = "Sync library"
 action = "sync"
 
 [translations.pt-BR]
-"Import Showcase games and supported Store and Bundle downloads from IndieGala. Read-only and unofficial. Excludes key-only items." = "Importe jogos do Showcase e downloads compatíveis da loja e dos pacotes do IndieGala. Integração não oficial e somente leitura. Exclui itens disponíveis apenas por chave."
+"Import IndieGala games and install compatible Windows and Linux ZIPs from Showcase, Store and Bundles. Unofficial. Excludes key-only items." = "Importe jogos do IndieGala e instale arquivos ZIP compatíveis com Windows e Linux do Showcase, da loja e dos pacotes. Integração não oficial. Exclui itens disponíveis apenas por chave."
 "Account and sign-in" = "Conta e login"
 "Sync library" = "Sincronizar biblioteca"
 "Last sync" = "Última sincronização"
