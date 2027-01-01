@@ -148,7 +148,7 @@ function keysFor(item, get, t, { group = false, hasDownload = false } = {}) {
     game.extra = { keyPlatform: store, keyState: state, choice };
     games.push(game);
   }
-  return { games, incomplete };
+  return { games, incomplete, single };
 }
 
 function downloadEntry(id, title, file, t) {
@@ -156,7 +156,7 @@ function downloadEntry(id, title, file, t) {
   return entry(id, title, platforms.length ? { kind: "pc-download", platforms } : handoff(t.download));
 }
 
-// One in-memory scan. Retain only identifiers for pending detail reads.
+// One in-memory scan. Pending details keep IDs and projected library entries only.
 // Publish once, after checking pagination and account consistency.
 export class LibraryScan {
   page = 1;
@@ -215,40 +215,49 @@ export class LibraryScan {
       if (kind !== "content-entitlement" || excluded(row, get)) continue;
       const hasDownload = type === "download_drm_free" || type === "download" || list(row.deliveryMethods, get).includes("download") ||
         list(get(row.entitlements)?.downloads, get).length > 0;
-      const { games } = keysFor(row, get, this.t, { hasDownload });
-      if (hasDownload) {
-        const file = download(row, id, get);
-        if (file?.mismatch) this.skippedDownloads++;
-        else if (file?.needsDetail) this.details.push({ id, hasKeys: games.length > 0 });
-        else if (file?.game) this.add(downloadEntry(id, get(row.title), file, this.t));
+      const file = hasDownload ? download(row, id, get) : undefined;
+      if (file?.needsDetail) {
+        // Keep only public projections. A single key must retain the original
+        // purchase ID unless a game actually takes it on the detail page.
+        this.details.push({ id, pending: keysFor(row, get, this.t, { hasDownload: true }) });
+        continue;
       }
-      for (const game of games) this.add(game);
+      if (file?.mismatch) this.skippedDownloads++;
+      if (file?.game) this.add(downloadEntry(id, get(row.title), file, this.t));
+      for (const game of keysFor(row, get, this.t, { hasDownload: !!file?.game }).games) this.add(game);
     }
     this.page++;
   }
 
-  async readDetail({ id, group, hasKeys }, read) {
+  async readDetail({ id, group, pending }, read) {
     const url = LIBRARY + (group ? "/group/" : "/content/") + id;
     const html = await read({ url, sessionId: "humble", headers: { Accept: "text/html" } });
-    if (!html) {
+    const data = html && detail(html, true);
+    let hasDownload = false;
+    if (!data) {
       if (group) this.skippedGroups++;
       else this.skippedDownloads++;
-      return;
+    } else {
+      const { item, get } = data;
+      requireData(get(item.id) === id);
+      const user = get(item.userId);
+      if (user != null) this.checkUser(user);
+      if (excluded(item, get)) return;
+      if (!group) {
+        const file = download(item, id, get);
+        if (file?.game) {
+          this.add(downloadEntry(id, get(item.title) ?? get(file.child.title), file, this.t));
+          hasDownload = true;
+        } else if (file?.mismatch || file?.needsDetail) this.skippedDownloads++;
+      }
+      if (!pending?.games.length) {
+        const { games, incomplete } = keysFor(item, get, this.t, { group, hasDownload });
+        if (group && incomplete) this.skippedGroups++;
+        for (const game of games) this.add(game);
+      }
     }
-    const { item, get } = detail(html);
-    requireData(get(item.id) === id);
-    const user = get(item.userId);
-    if (user != null) this.checkUser(user);
-    if (excluded(item, get)) return;
-    if (!group) {
-      const file = download(item, id, get);
-      if (file?.game) this.add(downloadEntry(id, get(item.title) ?? get(file.child.title), file, this.t));
-      else if (file?.mismatch || file?.needsDetail) this.skippedDownloads++;
-    }
-    if (!hasKeys) {
-      const { games, incomplete } = keysFor(item, get, this.t, { group, hasDownload: !group });
-      if (group && incomplete) this.skippedGroups++;
-      for (const game of games) this.add(game);
+    for (const game of pending?.games ?? []) {
+      this.add(pending.single && !hasDownload ? { ...game, storeGameId: id } : game);
     }
   }
 

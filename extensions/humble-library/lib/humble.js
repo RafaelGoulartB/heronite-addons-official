@@ -181,7 +181,7 @@ export function actionResult(body) {
   return { data, get };
 }
 
-export function detail(html) {
+export function detail(html, optional = false) {
   const { models, get } = flight(bootstrap(html));
   for (const model of models.values()) {
     const stack = [model];
@@ -197,6 +197,7 @@ export function detail(html) {
       }
     }
   }
+  if (optional) return null;
   throw new SyncError("incomplete");
 }
 

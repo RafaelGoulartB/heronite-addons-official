@@ -725,3 +725,32 @@ test("ineligible, future, empty and oversized files cannot trigger an install", 
     assert.equal(h.requests.length, 2);
   }
 });
+
+test("single Steam keys keep their 1.0 IDs when extras are music or have a different ID", async () => {
+  const extra = (n, mismatch) => {
+    const game = drm(n, [variant(mismatch ? "windows" : "audio", file(mismatch ? "game.zip" : "soundtrack.mp3"))]);
+    game.entitlements.keys = [key(n)];
+    if (mismatch) game.entitlements.downloads[0].id = id(n + 20);
+    return { ...game, type: "steam", deliveryMethods: ["steam", "download"] };
+  };
+  const h = host({
+    connected: true,
+    page: () => page([extra(1, false), extra(2, true), row(3, { deliveryMethods: ["steam", "download"] })]),
+    details: () => details(extra(3, false)),
+  });
+  await h.sync();
+  assert.deepEqual(h.games[0].map(g => g.storeGameId), [1, 2, 3].map(id));
+  assert.ok(h.games[0].every(g => g.installPlan.kind === "handoff"));
+});
+
+test("unreadable group and content pages warn without losing other purchases", async () => {
+  const h = host({
+    connected: true,
+    page: () => page([row(1), group(90), row(2, { deliveryMethods: ["steam", "download"] })]),
+    details: () => html,
+  });
+  await h.sync();
+  assert.deepEqual(h.games[0].map(g => g.storeGameId), [id(1), id(2)]);
+  assert.equal(h.info.last.skippedGroups, 1);
+  assert.equal(h.info.last.skippedDownloads, 1);
+});
