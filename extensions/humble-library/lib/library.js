@@ -237,6 +237,9 @@ export class LibraryScan {
     if (!data) {
       if (group) this.skippedGroups++;
       else this.skippedDownloads++;
+      // With no reliable detail, the purchase ID may already belong to a
+      // downloadable game. Omit the ambiguous key until the next good scan.
+      if (pending?.single) return;
     } else {
       const { item, get } = data;
       requireData(get(item.id) === id);
@@ -248,7 +251,10 @@ export class LibraryScan {
         if (file?.game) {
           this.add(downloadEntry(id, get(item.title) ?? get(file.child.title), file, this.t));
           hasDownload = true;
-        } else if (file?.mismatch || file?.needsDetail) this.skippedDownloads++;
+        } else if (file?.mismatch || file?.needsDetail) {
+          this.skippedDownloads++;
+          if (pending?.single && file.needsDetail) return;
+        }
       }
       if (!pending?.games.length) {
         const { games, incomplete } = keysFor(item, get, this.t, { group, hasDownload });

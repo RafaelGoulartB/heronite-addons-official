@@ -750,7 +750,24 @@ test("unreadable group and content pages warn without losing other purchases", a
     details: () => html,
   });
   await h.sync();
-  assert.deepEqual(h.games[0].map(g => g.storeGameId), [id(1), id(2)]);
+  assert.deepEqual(h.games[0].map(g => g.storeGameId), [id(1)]);
   assert.equal(h.info.last.skippedGroups, 1);
   assert.equal(h.info.last.skippedDownloads, 1);
+});
+
+test("a missing detail on a later sync cannot overwrite a mixed purchase's PC plan with its key", async () => {
+  for (const keyId of [1, 20]) {
+    const game = drm(1, [variant("windows", file("game.zip"))]);
+    game.entitlements.keys = [key(keyId)];
+    const purchase = { ...game, entitlements: { keys: game.entitlements.keys } };
+    let response = details(game);
+    const h = host({ connected: true, page: () => page([purchase, row(9)]), details: () => response });
+    await h.sync();
+    assert.equal(h.games[0].find(g => g.storeGameId === id(1)).installPlan.kind, "pc-download");
+    for (response of [{ status: 404 }, html]) {
+      await h.sync();
+      assert.equal(h.info.last.skippedDownloads, 1);
+      assert.deepEqual(h.games.at(-1).map(g => g.storeGameId), [id(9)]);
+    }
+  }
 });
