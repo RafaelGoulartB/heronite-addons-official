@@ -26,12 +26,13 @@ const page = (...games) => ({ success: true, games });
 const end = { success: false };
 
 function host({ pages = [], file, opts = {}, language = "en", html = "window.playerProfileId = '42';", failWrite } = {}) {
-  const requests = [], writes = [], saved = new Map(), known = new Set();
+  const requests = [], writes = [], saved = new Map(), data = new Map(), known = new Set();
   return {
-    requests, writes, saved,
+    requests, writes, saved, data,
     async call(op, args) {
       switch (op) {
         case "app.info": return { language };
+        case "data.set": data.set(args.key, structuredClone(args.value)); return { epoch: 1 };
         case "settings.all": return opts;
         case "storage.get": return structuredClone(saved.get(args.key));
         case "storage.set": saved.set(args.key, structuredClone(args.value)); return true;
@@ -85,6 +86,74 @@ const read = (app, ctx, frame, input) => run(app, ctx, frame, { action: "read", 
 const file = (app, ctx, frame) => run(app, ctx, frame, { action: "picked", handleId: "chosen" });
 const add = (app, ctx, frame) => run(app, ctx, frame, { action: "add" });
 
+function checkImport(ctx, added, updated, player) {
+  const { at } = ctx.saved.get("lastImport");
+  assert.ok(Number.isSafeInteger(at) && at > 0 && at <= Date.now());
+  const expected = new Map([["lastImport", { at, added, updated, skipped: 0 }]]);
+  if (player) expected.set("player", player);
+  assert.deepEqual(ctx.saved, expected);
+}
+
+test("both stores publish guidance, then restore only import time and counts in the current language", async () => {
+  for (const [app, platform] of [[google, "android"], [nintendo, "switch"]]) {
+    const ctx = host({ pages: [page(game(1, platform)), end] });
+    await app.onEvent({ name: "startup" }, ctx);
+    const first = ctx.data.get("status");
+    assert.equal(first.tone, "muted");
+    assert.match(first.text, /public Exophase profile.*JSON/);
+    assert.deepEqual(ctx.requests, []);
+    const review = await read(app, ctx, await open(app, ctx), "personal-profile");
+    assert.deepEqual(ctx.data.get("status"), first);
+    await add(app, ctx, review);
+    checkImport(ctx, 1, 0, "42");
+    const last = ctx.saved.get("lastImport");
+    const iso = new Date(last.at).toISOString();
+    const date = iso.slice(0, 10), time = iso.slice(11, 16);
+    assert.deepEqual(ctx.data.get("status"), { tone: "success",
+      text: `Last import · ${date} ${time} UTC · 1 added · 0 updated` });
+
+    const restarted = host({ language: "pt-BR", file: [game(2, platform)], failWrite: true });
+    restarted.saved.set("lastImport", wire(last));
+    await app.onEvent({ name: "startup" }, restarted);
+    const restored = restarted.data.get("status");
+    assert.deepEqual(restored, { tone: "success",
+      text: `Última importação · ${date.split("-").reverse().join("/")} ${time} UTC · 1 adicionado · 0 atualizados` });
+    const retry = await file(app, restarted, await open(app, restarted));
+    assert.equal((await add(app, restarted, retry)).state.error, "write");
+    assert.deepEqual(restarted.saved.get("lastImport"), last);
+    assert.deepEqual(restarted.data.get("status"), restored);
+    assert.deepEqual(restarted.requests, []);
+  }
+});
+
+test("status never publishes arbitrary stored text and includes skipped games when present", async () => {
+  const ctx = host({ language: "pt-BR" });
+  const last = { at: Date.UTC(2026, 11, 18, 14, 2), added: 0, updated: 1, skipped: 2 };
+  ctx.saved.set("lastImport", { ...last, updated: "private name" });
+  await google.onEvent({ name: "startup" }, ctx);
+  assert.equal(ctx.data.get("status").tone, "muted");
+  assert.match(ctx.data.get("status").text, /perfil público do Exophase.*JSON/);
+  ctx.saved.set("lastImport", last);
+  await google.onEvent({ name: "startup" }, ctx);
+  assert.equal(ctx.data.get("status").text, "Última importação · 18/12/2026 14:02 UTC · 0 adicionados · 1 atualizado · 2 ignorados");
+});
+
+test("a status failure cannot turn a successful import into an error", async () => {
+  for (const failure of ["storage.set", "data.set"]) {
+    const ctx = host({ file: [game(1)] });
+    const { call } = ctx;
+    ctx.call = async (op, args) => {
+      if (op === failure && ["lastImport", "status"].includes(args.key)) throw Error("unavailable");
+      return call(op, args);
+    };
+    const review = await file(google, ctx, await open(google, ctx));
+    assert.equal((await add(google, ctx, review)).state.result.added, 1);
+    assert.equal(ctx.writes.length, 1);
+    if (failure === "storage.set") assert.equal(ctx.data.get("status").tone, "success");
+    else checkImport(ctx, 1, 0);
+  }
+});
+
 test("a profile is rebuilt on Exophase, never a request to arbitrary input", () => {
   for (const name of ["zoë 7", "https://exophase.com/user/zo%C3%AB%207/?tab=games#foo", "www.exophase.com/user/zoë 7"]) {
     assert.equal(profile(name).url, "https://www.exophase.com/user/zo%C3%AB%207/");
@@ -132,14 +201,15 @@ test("Google Play preview filters other stores, handles overlap and writes only 
     coverUrl: "https://m.exophase.com/android/games/m/abc.png?1234" });
   assert.equal(two.playtimeMins, undefined);
   assert.equal(two.lastPlayed, undefined);
-  assert.deepEqual([...ctx.saved], [["player", "42"]]);
+  checkImport(ctx, 2, 0, "42");
   const reopened = await open(google, ctx);
   assert.equal(reopened.state.input, "42");
   const again = await read(google, ctx, reopened, "42");
   assert.equal((await add(google, ctx, again)).state.result.updated, 2);
   assert.equal(ctx.writes[0][0].storeGameId, ctx.writes[1][0].storeGameId);
   await send(google, ctx, await open(google, ctx), { action: "forget" });
-  assert.equal(ctx.saved.size, 0);
+  checkImport(ctx, 0, 2);
+  assert.match(ctx.data.get("status").text, /0 added · 2 updated$/);
 });
 
 test("the Switch generations are distinct, and shared listings appear only once", async () => {
@@ -176,7 +246,8 @@ test("a saved list never contacts Exophase, even with foreign URLs and malformed
   assert.deepEqual(ctx.writes[0].map(g => g.title), ["A Title Here", "x".repeat(200)]);
   assert.equal(ctx.writes[0][0].lastPlayed, undefined);
   assert.equal(ctx.writes[0][0].coverUrl, undefined);
-  assert.equal(ctx.saved.size, 0);
+  checkImport(ctx, 2, 0);
+  assert.match(ctx.data.get("status").text, /2 adicionados · 0 atualizados$/);
 });
 
 test("filters use reported minutes even when play time and dates are disabled", async () => {
@@ -252,7 +323,7 @@ test("more than 32 pages stay within each job's budget and sync in a single batc
   assert.equal(ctx.writes.length, 0);
   assert.equal((await add(google, ctx, review)).state.result.added, 1750);
   assert.equal(ctx.writes.length, 1);
-  assert.deepEqual([...ctx.saved], [["player", "42"]]);
+  checkImport(ctx, 1750, 0, "42");
 });
 
 test("Enter uses the current search value and rejects truncated links before requesting anything", async () => {
@@ -333,7 +404,7 @@ test("a large file is read once, can be cancelled between batches and still need
   assert.equal((await add(google, counted, review)).state.result.added, 5000);
   assert.equal(ctx.writes.length, 1);
   assert.equal(ctx.writes[0][0].playtimeMins, 720);
-  assert.equal(ctx.saved.size, 0);
+  checkImport(ctx, 5000, 0);
 });
 
 test("invalid and oversized files cannot stage a partial import", async () => {

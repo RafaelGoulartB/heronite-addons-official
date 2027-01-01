@@ -7,6 +7,6 @@ function platform(meta, tags) {
   return tags.some(tag => google.test(tag)) ? "android" : null;
 }
 
-export const { onCommand, onSurface, readGames, addGames } = importer({
+export const { onEvent, onCommand, onSurface, readGames, addGames } = importer({
   name: "Google Play", environment: "android", platform,
 });

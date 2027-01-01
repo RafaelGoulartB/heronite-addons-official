@@ -10,6 +10,6 @@ function platform(meta, tags, system) {
   return null;
 }
 
-export const { onCommand, onSurface, readGames, addGames } = importer({
+export const { onEvent, onCommand, onSurface, readGames, addGames } = importer({
   name: "Nintendo", environment: "nintendo", platform,
 });

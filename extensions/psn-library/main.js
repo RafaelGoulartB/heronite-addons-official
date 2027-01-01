@@ -18,7 +18,7 @@
 //   storage "trophies"  { [game id]: { at, last, total, unlocked, none, failed } }
 //                       a game is read again once it was played since
 //   storage "quota"     { start, used }: requests in the current 15 minutes
-//   data "status"       the "Last sync" line of the settings
+//   data "status"       sign-in or last sync on the store page and in settings
 //
 // Limits it keeps to (see Heronite's guide, "Limits"): a call makes at most
 // 32 requests, so a sync reads the games first and then the trophies of a
@@ -58,9 +58,9 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
 const TEXT = {
   en: {
     title: "PlayStation",
-    unofficial: "Unofficial and read-only: it reads what the PlayStation App reads, and Sony may change that. Your games are listed here; they are played on the console.",
+    unofficial: "This unofficial integration is read-only. Play your games on your console.",
     signInTitle: "Sign in to PlayStation",
-    signInDetail: "Sony's own sign-in page opens in a window. Heronite keeps the session; this extension never sees your password.",
+    signInDetail: "Sign in on Sony's page to sync your games. This extension never sees your password.",
     signIn: "Sign in",
     signingIn: "Waiting for the sign-in window…",
     cancelled: "The sign-in window was closed.",
@@ -83,12 +83,13 @@ const TEXT = {
     noGamesDetail: "Sync to list the games this account played on PS4 and PS5.",
     mostPlayed: "Most played",
     lastPlayed: (d) => `last played ${d}`,
-    statusNone: "Not signed in: open Account and sync to sign in.",
-    statusOut: "Signed out: open Account and sync to sign in again.",
-    statusExpired: "The sign-in expired: open Account and sync to sign in again.",
-    statusNever: "Signed in; not synced yet.",
-    status: (n, when, pending) =>
-      `${n} ${n === 1 ? "game" : "games"}, synced ${when}.${pending > 0 ? ` Trophies of ${pending} more are read a few at a time.` : ""}`,
+    statusNone: "Sign in to sync your PlayStation games.",
+    statusOut: "Signed out. Sign in again to sync your games.",
+    statusExpired: "Your session expired. Sign in again.",
+    statusNever: "Signed in. Ready to sync.",
+    status: (n, at, pending) =>
+      `${n} ${n === 1 ? "game" : "games"} synced · ${stamp(at)}` +
+      (pending ? ` · Trophies pending for ${pending} ${pending === 1 ? "game" : "games"}` : ""),
     synced: (n, added) => `PlayStation: ${n} ${n === 1 ? "game" : "games"}${added > 0 ? `, ${added} new` : ""}.`,
     needSignIn: "PlayStation: sign in first.",
     open: "Open",
@@ -98,9 +99,9 @@ const TEXT = {
   },
   pt: {
     title: "PlayStation",
-    unofficial: "Não oficial e só leitura: lê o que o aplicativo PlayStation lê, e a Sony pode mudar isso. Seus jogos são listados aqui; eles são jogados no console.",
-    signInTitle: "Entrar na PlayStation",
-    signInDetail: "A página de login da própria Sony abre em uma janela. O Heronite guarda a sessão; esta extensão nunca vê sua senha.",
+    unofficial: "Esta integração não oficial é somente leitura. Jogue no seu console.",
+    signInTitle: "Entrar na PlayStation Network",
+    signInDetail: "Entre pela página da Sony para sincronizar seus jogos. Esta extensão nunca vê sua senha.",
     signIn: "Entrar",
     signingIn: "Aguardando a janela de login…",
     cancelled: "A janela de login foi fechada.",
@@ -123,12 +124,13 @@ const TEXT = {
     noGamesDetail: "Sincronize para listar os jogos que esta conta jogou no PS4 e no PS5.",
     mostPlayed: "Mais jogados",
     lastPlayed: (d) => `jogado pela última vez em ${d}`,
-    statusNone: "Sem login: abra Conta e sincronização para entrar.",
-    statusOut: "Você saiu: abra Conta e sincronização para entrar de novo.",
-    statusExpired: "O login expirou: abra Conta e sincronização para entrar de novo.",
-    statusNever: "Login feito; ainda não sincronizado.",
-    status: (n, when, pending) =>
-      `${n} ${n === 1 ? "jogo" : "jogos"}, sincronizado em ${when}.${pending > 0 ? ` Os troféus de mais ${pending} são lidos aos poucos.` : ""}`,
+    statusNone: "Entre para sincronizar seus jogos do PlayStation.",
+    statusOut: "Você saiu. Entre novamente para sincronizar seus jogos.",
+    statusExpired: "Sua sessão expirou. Entre novamente.",
+    statusNever: "Login concluído. Já é possível sincronizar.",
+    status: (n, at, pending) =>
+      `${n} ${n === 1 ? "jogo sincronizado" : "jogos sincronizados"} · ${stamp(at, true)}` +
+      (pending ? ` · Troféus pendentes em ${pending} ${pending === 1 ? "jogo" : "jogos"}` : ""),
     synced: (n, added) => `PlayStation: ${n} ${n === 1 ? "jogo" : "jogos"}${added > 0 ? `, ${added} ${added === 1 ? "novo" : "novos"}` : ""}.`,
     needSignIn: "PlayStation: entre primeiro.",
     open: "Abrir",
@@ -149,14 +151,14 @@ async function texts(ctx) {
   return TEXT[language.split("-")[0]] ?? TEXT.en;
 }
 
-const two = (n) => String(n).padStart(2, "0");
 /**
  * A date and time, in UTC and said so: a script has no time zone of the
  * computer's ("2026-12-18 14:02 UTC").
  */
-function stamp(ms) {
-  const d = new Date(ms);
-  return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+function stamp(ms, pt = false) {
+  const iso = new Date(ms).toISOString();
+  const date = iso.slice(0, 10);
+  return `${pt ? date.split("-").reverse().join("/") : date} ${iso.slice(11, 16)} UTC`;
 }
 const day = (iso) => String(iso).slice(0, 10);
 const hours = (mins) => (mins >= 600 ? Math.round(mins / 60) : Math.round(mins / 6) / 10);
@@ -455,7 +457,7 @@ async function publishStatus(ctx) {
   else {
     const state = await load(ctx, "trophies", {});
     const pending = (await readSettings(ctx)).trophies ? dueTrophies(library, state, Date.now()).length : 0;
-    value = { tone: "success", text: t.status(library.games.length, stamp(library.at), pending) };
+    value = { tone: "success", text: t.status(library.games.length, library.at, pending) };
   }
   await ctx.call("data.set", { key: "status", value });
 }

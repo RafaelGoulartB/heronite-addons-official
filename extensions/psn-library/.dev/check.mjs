@@ -58,6 +58,7 @@ function host({ settings = {}, language = "en" } = {}) {
         case "ui.notify":
           return h.notes.push(args), true;
         case "app.navigate":
+          h.route = args.route;
           return true;
         case "log.info":
         case "log.warn":
@@ -95,6 +96,25 @@ test("the sign-in code is read from the redirect, and its absence means signed o
   assert.equal(psn.codeFrom(to("com.scee.psxandroid.scecompcall://redirect/?code=v3.AbC%2B1&cid=x")), "v3.AbC+1");
   assert.equal(psn.codeFrom(to("https://my.account.sony.com/sonyacct/signin/?error=login_required")), null);
   assert.equal(psn.codeFrom({ status: 200, headers: {} }), null);
+});
+
+test("startup shows how to sign in and the account command opens the existing page without syncing", async () => {
+  fresh();
+  const h = host();
+  await main.onEvent({ name: "startup" }, h.ctx);
+  assert.deepEqual(h.data.get("status"), { tone: "muted", text: "Sign in to sync your PlayStation games." });
+  await main.onCommand({ command: "open" }, h.ctx);
+  assert.equal(h.route, "ext:psn-library/account");
+  assert.deepEqual(http.state.log, []);
+});
+
+test("the store status shows the last sync and pending trophies without game or account details", async () => {
+  const h = host({ language: "pt-BR" });
+  h.storage.set("auth", { accessExp: Date.now() + 60000 });
+  h.storage.set("library", { at: Date.UTC(2026, 11, 18, 14, 2), games: [{ id: "game-id", name: "Private title" }] });
+  await main.onEvent({ name: "startup" }, h.ctx);
+  assert.deepEqual(h.data.get("status"), { tone: "success",
+    text: "1 jogo sincronizado · 18/12/2026 14:02 UTC · Troféus pendentes em 1 jogo" });
 });
 
 test("a sync lists every game with its play time, last play, console and cover", async () => {
@@ -178,7 +198,7 @@ test("a sync without a sign-in asks for one and lists nothing", async () => {
   assert.deepEqual(http.state.log, ["GET /api/authz/v3/oauth/authorize"]);
   assert.equal(h.notes.at(-1).message, "PlayStation: entre primeiro.");
   assert.deepEqual(h.notes.at(-1).action, { label: "Abrir", command: "open" });
-  assert.equal(h.data.get("status").text, "Sem login: abra Conta e sincronização para entrar.");
+  assert.equal(h.data.get("status").text, "Entre para sincronizar seus jogos do PlayStation.");
 });
 
 test("a sign-in that ended at Sony is told, and signing out forgets the tokens", async () => {
