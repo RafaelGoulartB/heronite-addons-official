@@ -1,55 +1,10 @@
-// The Purchased tab uses a Next.js action. Discover precisely that read-only
-// action on each sync, never evaluate page code or guess a stale action ID.
-// The session is Heronite's. Static assets are read without a session.
-const SITE = "https://www.humblebundle.com";
-const LIBRARY = SITE + "/home/library";
+import {
+  LIBRARY, SITE, SyncError, UUID, actionResult, detail, discover, excluded, expired, list, network, requireData, scripts,
+} from "./humble.js";
+import { download } from "./downloads.js";
+
 const LIMIT = 50;
 const MAX_PAGES = 400;
-const CHUNKS = "/_next/static/chunks/";
-
-export class SyncError extends Error {}
-
-function requireData(condition) {
-  if (!condition) throw new SyncError("incomplete");
-}
-
-// Prefer the dependencies listed for UserLibrary in the HTML bootstrap.
-// Some builds list chunks only in script tags. Keep only bare, same-site
-// filenames, never query strings, external URLs or arbitrary script paths.
-function scripts(html) {
-  const names = new Set();
-  const add = (value) => {
-    const name = /^(?:(?:\/?_next\/)?static\/chunks\/)?([\w.~\-]+\.js)$/.exec(value)?.[1];
-    if (name) names.add(name);
-  };
-  const parts = [];
-  for (const match of html.matchAll(/self\.__next_f\.push\((\[1,"[^\n]*?"\])\);?<\/script>/g)) {
-    try {
-      parts.push(JSON.parse(match[1])[1]);
-    } catch {
-      // Script tags below can still identify this build's modules.
-    }
-  }
-  for (const line of parts.join("").split("\n")) {
-    if (!/^[0-9a-f]+:I\[/.test(line) || !line.endsWith(',"UserLibrary"]')) continue;
-    const module = JSON.parse(line.slice(line.indexOf("[")));
-    if (Array.isArray(module[1])) module[1].slice().reverse().forEach(add);
-  }
-  for (const match of [...html.matchAll(/<script\b[^>]*\bsrc=["'](?:https:\/\/www\.humblebundle\.com)?\/_next\/static\/chunks\/([\w.~\-]+\.js)(?:\?[^"']*)?["']/gi)].reverse()) {
-    add(match[1]);
-  }
-  return [...names].slice(0, 24);
-}
-
-function filterAction(source) {
-  // The action's name and ID must be arguments of the same reference.
-  const ids = new Set();
-  for (const match of source.matchAll(/createServerReference\)?\(\s*["']([0-9a-f]{40,64})["'],[^();]{0,180},\s*["']filterUserLibrary["']\s*\)/g)) {
-    ids.add(match[1]);
-  }
-  requireData(ids.size <= 1);
-  return [...ids][0];
-}
 
 function purchaseRequest(action, page) {
   // React's form reference $K1 points to the _1_ fields. The receiver
@@ -76,118 +31,145 @@ function purchaseRequest(action, page) {
   };
 }
 
-// Flight text records have a byte length instead of a trailing newline.
-// Skip the complete record, including any embedded newlines.
-function textEnd(body, start, bytes) {
-  let i = start;
-  while (bytes > 0 && i < body.length) {
-    const cp = body.codePointAt(i);
-    bytes -= cp < 128 ? 1 : cp < 2048 ? 2 : cp < 65536 ? 3 : 4;
-    i += cp < 65536 ? 1 : 2;
-  }
-  requireData(bytes === 0);
-  return i;
-}
+const STORES = {
+  steam: "Steam", gog: "GOG", gog_keyless: "GOG", epic: "Epic Games", epic_keyless: "Epic Games",
+  origin: "EA", origin_key: "EA", origin_keyless: "EA", uplay: "Ubisoft Connect", rockstar_social: "Rockstar",
+  blizzard: "Battle.net", blizzard_keyless: "Battle.net", nintendo: "Nintendo", nintendo_direct: "Nintendo",
+  playstation: "PlayStation", xbox: "Xbox",
+};
 
-// Only read JSON models, plain text records and direct references. No page
-// scripts, markup, instructions, redemption data or download URLs are used.
-function purchased(body) {
-  const models = new Map();
-  let data;
-  let pos = 0;
-  while (pos < body.length) {
-    const colon = body.indexOf(":", pos);
-    const id = body.slice(pos, colon);
-    requireData(colon >= pos && /^[\da-f]{0,12}$/.test(id) && models.size < 10000);
-    pos = colon + 1;
-    if (body[pos] === "T") {
-      const comma = body.indexOf(",", pos);
-      const hex = body.slice(pos + 1, comma);
-      requireData(comma > pos && /^[\da-f]{1,8}$/.test(hex) && !models.has(id));
-      pos = textEnd(body, comma + 1, parseInt(hex, 16));
-      models.set(id, body.slice(comma + 1, pos));
-      continue;
-    }
-    const end = body.indexOf("\n", pos);
-    const line = body.slice(pos, end < 0 ? body.length : end);
-    pos = end < 0 ? body.length : end + 1;
-    if (!/^[\[{"ntf\d-]/.test(line)) continue;
-    const value = JSON.parse(line);
-    requireData(!models.has(id));
-    models.set(id, value);
-    if (value?.results !== undefined && value?.pagination !== undefined) {
-      requireData(!data);
-      data = value;
-    }
-  }
-  function get(value) {
-    for (let depth = 0; typeof value === "string" && value.startsWith("$"); depth++) {
-      if (value === "$undefined") return undefined;
-      if (value.startsWith("$$")) return value.slice(1);
-      if (value.startsWith("$D")) return value.slice(2);
-      requireData(depth < 12 && /^\$[0-9a-f]+$/.test(value) && models.has(value.slice(1)));
-      value = models.get(value.slice(1));
-    }
-    return value;
-  }
-  requireData(data?.success === true);
-  return { results: get(data.results), pagination: get(data.pagination), get };
-}
-
-const STORES = new Set([
-  "steam", "gog", "epic", "epic_keyless", "origin", "uplay", "rockstar_social",
-  "blizzard", "blizzard_keyless", "playstation", "nintendo", "xbox",
-]);
-const SYSTEMS = new Set(["windows", "mac", "linux", "android", "ios"]);
-
-function excluded(item, get) {
-  const gift = get(item.giftStatus);
-  requireData(gift == null || typeof gift === "string");
-  if (gift?.toLowerCase() === "gifted") return true;
-  for (const flag of ["revoked", "temporaryAccess", "expired", "preOrdered"]) {
-    const value = get(item[flag]);
-    requireData(value == null || typeof value === "boolean");
-    if (value) return true;
-  }
-  const until = get(item.unavailableAfter);
-  return until != null && !(Date.parse(until) > Date.now());
-}
-
-function game(row, type, id, get) {
-  const drmFree = type === "download_drm_free";
-  if (!drmFree && !STORES.has(type)) return null;
-  if (excluded(row, get) || /\bsoftware bundle\b/i.test(get(row.subTitle) ?? "")) return null;
-
-  // Humble also lists books, audio and software. Require an executable
-  // platform for DRM-free purchases. Only check the matching child's
-  // access flags and platforms, never an activation code or a link.
-  const items = get(row.entitlements);
-  const children = get(drmFree ? items?.downloads : items?.keys) ?? [];
-  requireData(Array.isArray(children));
-  const child = children.map(get).find((c) => get(c?.id) === id && get(c.type) === type);
-  if (child && excluded(child, get)) return null;
-  if (drmFree) {
-    const files = get(child?.downloads) ?? get(row.downloads) ?? [];
-    if (!Array.isArray(files) || !files.some((d) => SYSTEMS.has(get(get(d)?.platform)))) return null;
-  }
-  const title = get(row.title);
+function titleOf(title) {
   requireData(typeof title === "string" && title.length <= 500);
   const clean = title.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, " ").trim();
   requireData(clean.length > 0);
-  return { storeGameId: id, title: clean, installed: false, launch: { kind: "none" } };
+  return clean;
 }
 
-// One in-memory scan. Discard it on any failure. Only after checking all
-// pages, their sizes and account consistency do the games reach store.sync.
+function handoff(label) {
+  return { kind: "handoff", uri: LIBRARY, label };
+}
+
+function entry(storeGameId, title, installPlan) {
+  return { storeGameId, title: titleOf(title), installed: false, launch: { kind: "none" }, installPlan };
+}
+
+// In particular, never treat Humble's own content/product IDs, or a key
+// being revealed, as proof of ownership on another store.
+function product(key, store, get) {
+  const provider = store === "gog_keyless" ? "gog" : store;
+  if (provider !== "steam" && provider !== "gog") return;
+  const value = get(provider === "steam" ? key.steamAppId : key.gogProductId);
+  if (typeof value !== "string" && !Number.isSafeInteger(value)) return;
+  if (/^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Number(value))) return { provider, productId: String(value) };
+}
+
+function revealed(key, get) {
+  return Boolean(get(key.redeemedAt) || get(get(key.redemptionData)?.keyFormatted));
+}
+
+// Group options refer to key entitlements, including those Humble still
+// lets the user choose. Never infer a selection from the list of titles.
+function selections(items, keys, get) {
+  const picked = new Set(keys.filter(k => revealed(k, get)).map(k => get(k.id)));
+  const options = new Map();
+  for (const group of list(items?.redemptionGroups, get)) {
+    const choices = list(group.options, get);
+    const max = get(group.maxRedemptions);
+    const taken = choice => get(choice.redeemed) === true || picked.has(get(choice.entitlementId));
+    const full = Number.isSafeInteger(max) && choices.filter(taken).length >= max;
+    const unavailable = ["NONE_AVAILABLE", "NONE_STOCK"].includes(get(group.state));
+    for (const choice of choices) {
+      const id = get(choice.entitlementId);
+      const eligible = !full && !unavailable && get(choice.eligible) === true;
+      options.set(id, taken(choice) ? "picked" : eligible ? "eligible" : "unavailable");
+    }
+  }
+  return options;
+}
+
+function keysFor(item, get, t, group) {
+  const items = get(item.entitlements);
+  const keys = list(items?.keys, get);
+  const options = selections(items, keys, get);
+  const choice = group || /\bHumble (Choice|Monthly)\b/i.test(get(item.subTitle) ?? "");
+  const games = [];
+  // Some Purchased rows supply the key fields directly. A group never
+  // represents a single game, so use only its actual child entitlements.
+  if (!keys.length && !group) keys.push(item);
+  const single = !group && keys.length === 1;
+  for (const key of keys) {
+    const id = get(key.id) ?? (single ? get(item.id) : undefined);
+    const methods = [get(key.keyIntegrationId), get(key.type), ...list(key.deliveryMethods, get)];
+    if (single && !methods.some(Boolean)) methods.push(get(item.type));
+    const store = methods.find(name => typeof name === "string" && Object.hasOwn(STORES, name));
+    if (!store || typeof id !== "string" || !UUID.test(id) || excluded(key, get)) continue;
+    const option = options.get(id);
+    const picked = revealed(key, get) || (single && revealed(item, get)) || option === "picked";
+    const ended = expired(item, get) || expired(key, get);
+    const keyless = store.endsWith("_keyless") || store === "nintendo_direct" || get(key.directRedeem) === true;
+    let state;
+    if (picked) state = keyless ? "redeemed" : "revealed";
+    else if (option === "unavailable" || (group && !option)) continue;
+    else if (ended) state = "expired";
+    else if (get(key.outOfStock) || (single && get(item.outOfStock))) state = "outOfStock";
+    else if (option === "eligible") state = "eligible";
+    else if (get(key.redeemable) === false) state = "unavailable";
+    else state = keyless ? "pending" : "unrevealed";
+
+    const label = state === "expired" ? t.keyExpired : t[state];
+    const plan = handoff((choice ? "Choice · " : "") + STORES[store] + " · " + label + " · " + t.manage);
+    if (!option || picked) {
+      const link = product(key, store, get) ?? (single ? product(item, store, get) : undefined);
+      if (link) Object.assign(plan, link);
+    }
+    const title = single ? get(item.title) : get(key.title);
+    if (!single && !title) continue;
+    // A single Purchased key keeps its v1.0 row ID even when Humble
+    // supplies a different nested ID. Group children use their key IDs.
+    const game = entry(single ? get(item.id) : id, title, plan);
+    game.extra = { keyPlatform: store, keyState: state, choice };
+    games.push(game);
+  }
+  return games;
+}
+
+function downloadEntry(id, title, file, t) {
+  const platforms = Object.keys(file.builds);
+  return entry(id, title, platforms.length ? { kind: "pc-download", platforms } : handoff(t.download));
+}
+
+// One in-memory scan. Retain only identifiers for pending detail reads.
+// Publish once, after checking pagination and account consistency.
 export class LibraryScan {
   page = 1;
   games = [];
   skippedGroups = 0;
   seen = new Set();
+  details = [];
+  checked = 0;
+  gameIds = new Set();
+
+  constructor(t) {
+    this.t = t;
+  }
+
+  checkUser(user) {
+    requireData(typeof user === "string" && user.length > 0 && user.length <= 250);
+    requireData(this.user == null || this.user === user);
+    this.user = user;
+  }
+
+  add(game) {
+    if (this.gameIds.has(game.storeGameId)) return;
+    if (this.games.length >= 5000) throw new SyncError("large");
+    this.gameIds.add(game.storeGameId);
+    this.games.push(game);
+  }
 
   collect(body) {
-    const { results, pagination: p, get } = purchased(body);
-    requireData(Array.isArray(results) && p?.page === this.page);
+    const { data, get } = actionResult(body);
+    const results = get(data.results), p = get(data.pagination);
+    requireData(data.success === true && Array.isArray(results) && p?.page === this.page);
     requireData(Number.isSafeInteger(p.totalDocs) && p.totalDocs >= 0);
     requireData(p.totalPages === Math.max(1, Math.ceil(p.totalDocs / LIMIT)) && p.totalPages >= this.page);
     if (p.totalPages > MAX_PAGES) throw new SyncError("large");
@@ -199,62 +181,66 @@ export class LibraryScan {
       const id = get(row?.id);
       const kind = get(row?.itemType);
       requireData(typeof kind === "string" && kind.length > 0);
+      requireData(typeof id === "string" && !this.seen.has(id));
+      this.seen.add(id);
+      const user = get(row.userId);
       if (kind === "entitlement-group") {
-        // A group links to a separate page. It has no game fields.
-        requireData(typeof id === "string" && id.length > 0 && id.length <= 250 && !this.seen.has(id));
-        this.seen.add(id);
-        this.skippedGroups++;
+        if (user != null) this.checkUser(user);
+        if (!/^[a-zA-Z0-9_-]{1,250}$/.test(id)) this.skippedGroups++;
+        else if (!excluded(row, get)) this.details.push({ id, group: true });
         continue;
       }
-      const type = get(row?.type);
-      const user = get(row?.userId);
-      requireData(typeof user === "string" && user.length > 0 && user.length <= 250);
-      requireData(this.user == null || this.user === user);
-      this.user = user;
-      requireData(typeof id === "string" && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id));
-      requireData(typeof type === "string" && /^[\w-]{1,64}$/.test(type));
-      requireData(!this.seen.has(id));
-      this.seen.add(id);
-      if (kind !== "content-entitlement") continue;
-      const entry = game(row, type, id, get);
-      if (entry) this.games.push(entry);
+      this.checkUser(user);
+      const type = get(row.type);
+      requireData(UUID.test(id) && typeof type === "string" && /^[\w-]{1,64}$/.test(type));
+      if (kind !== "content-entitlement" || excluded(row, get)) continue;
+      if (type === "download_drm_free" || type === "download" || list(row.deliveryMethods, get).includes("download")) {
+        const file = download(row, id, get);
+        if (file?.needsDetail) this.details.push({ id });
+        else if (file?.game) this.add(downloadEntry(id, get(row.title), file, this.t));
+      }
+      for (const game of keysFor(row, get, this.t, false)) this.add(game);
     }
     this.page++;
-    return this.seen.size === this.total;
+  }
+
+  async readDetail({ id, group }, read) {
+    const url = LIBRARY + (group ? "/group/" : "/content/") + id;
+    const html = await read({ url, sessionId: "humble", headers: { Accept: "text/html" } });
+    if (!html) {
+      if (group) this.skippedGroups++;
+      return;
+    }
+    const { item, get } = detail(html);
+    requireData(get(item.id) === id);
+    const user = get(item.userId);
+    if (user != null) this.checkUser(user);
+    if (excluded(item, get)) return;
+    if (group) {
+      if (!get(item.entitlements)?.keys) this.skippedGroups++;
+      else for (const game of keysFor(item, get, this.t, true)) this.add(game);
+    } else {
+      const file = download(item, id, get);
+      if (file?.game) this.add(downloadEntry(id, get(item.title) ?? get(file.child.title), file, this.t));
+    }
   }
 
   async batch(ctx) {
-    // Per invocation Heronite allows 32 requests, 2 MiB per response and
-    // 6 MiB in total. A UTF-16 code unit needs at most three UTF-8 bytes.
-    let requests = 0, bytes = 0;
-    const read = async (request) => {
-      const response = await ctx.call("http.request", { redirect: "manual", timeoutMs: 12000, ...request });
-      const { status, body } = response;
-      if (status === 429 || (status === 503 && response.headers?.["retry-after"])) throw new SyncError("limited");
-      // A 403 can be a temporary refusal unrelated to login. Keep the
-      // connection until Humble reports a missing or expired session.
-      if (request.sessionId && (status === 401 || (status >= 300 && status < 400))) {
-        throw new SyncError("expired");
-      }
-      if (status !== 200 || typeof body !== "string") throw new SyncError("failed");
-      bytes += 3 * body.length;
-      requests++;
-      return body;
-    };
-    while (requests < 18 && bytes < 4 * 1024 * 1024) {
+    const { read, ready, verify } = network(ctx);
+    while (ready()) {
       if (!this.verified) {
-        const session = JSON.parse(await read({ url: SITE + "/api/auth/session-status", sessionId: "humble" }));
-        if (session?.status !== "authenticated") throw new SyncError("expired");
+        await verify();
         this.verified = true;
       } else if (!this.scripts) {
-        this.scripts = scripts(await read({ url: LIBRARY, sessionId: "humble", headers: { Accept: "text/html" } }));
+        this.scripts = scripts(await read({ url: LIBRARY, sessionId: "humble", headers: { Accept: "text/html" } }), "UserLibrary");
       } else if (!this.action) {
-        requireData(this.scripts.length > 0);
-        this.action = filterAction(await read({ url: SITE + CHUNKS + this.scripts.shift() }));
-      } else if (this.collect(await read(purchaseRequest(this.action, this.page)))) {
-        return true;
-      }
+        this.action = await discover(read, this.scripts, "filterUserLibrary");
+      } else if (this.seen.size !== this.total) {
+        this.collect(await read(purchaseRequest(this.action, this.page)));
+      } else if (this.checked < this.details.length) {
+        await this.readDetail(this.details[this.checked++], read);
+      } else return true;
     }
-    return false;
+    return this.seen.size === this.total && this.checked === this.details.length;
   }
 }

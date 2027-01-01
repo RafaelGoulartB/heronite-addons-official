@@ -1,7 +1,7 @@
 // Run with node --test .dev/check.mjs. All network responses are synthetic.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { onCommand, onEvent, onSurface, syncJob } from "../main.js";
+import { onCommand, onEvent, onResolveInstall, onSurface, syncJob } from "../main.js";
 
 const origin = "https://www.humblebundle.com";
 const action = "a".repeat(42);
@@ -19,6 +19,31 @@ const page = (results, number = 1, total = results.length) => {
   return '0:{"a":"$@1"}\n1:' + JSON.stringify({ success: true, results, pagination }) + "\n";
 };
 
+const signer = "b".repeat(42);
+const signJS = js.replace(action, signer).replace("filterUserLibrary", "getSignedUrlsForEntitlements");
+const signChunk = origin + "/_next/static/chunks/downloads.js";
+const content = n => library + "/content/" + id(n);
+const group = n => ({ itemType: "entitlement-group", id: id(n) });
+const key = (n, props) => ({ id: id(n), type: "steam", title: "Key game " + n, ...props });
+const file = (path, props) => ({ name: "Download", url: { web: path }, ...props });
+const variant = (platform, ...files) => ({ platform, key: "game_" + platform, downloadStruct: files });
+const drm = (n, downloads, props) => row(n, {
+  type: "download_drm_free",
+  entitlements: { downloads: [{ id: id(n), type: "download_drm_free", downloads, ...props }] },
+});
+const details = (item, other = "") => {
+  const push = text => "<script>self.__next_f.push(" + JSON.stringify([1, text]) + ")</script>";
+  const flight = 'a:I[1,["static/chunks/downloads.js"],"ProductKeysDownloads"]\n' +
+    'b:["$","$La",null,{"userLibraryItem":"$c"}]\nc:' + JSON.stringify(item) + "\n" + other;
+  return '<script src="/_next/static/chunks/other.js"></script>' + push(flight.slice(0, 114)) + push(flight.slice(114));
+};
+const cdn = "https://cdn.humble.com/humblebundle/";
+const signed = (url, name = "game.zip", platform = "windows") => ({
+  signedUrls: { machine: { ["game_" + platform]: { [name]: url } } }, expiresAt: "$D2099-01-01T00:00:00.000Z",
+});
+const reply = value => '0:{"a":"$@1"}\n1:' + JSON.stringify(value) + "\n";
+const install = (h, platform = "windows", n = 1) => onResolveInstall({ storeGameId: id(n), platform }, h);
+
 function host(options = {}) {
   const h = {
     language: "en", calls: [], games: [], requests: [], frames: [],
@@ -30,6 +55,11 @@ function host(options = {}) {
       if (req.url === library && req.method === "POST") {
         const number = Number(/name="_1_page"\r\n\r\n(\d+)/.exec(req.body)?.[1]);
         return options.page?.(number) ?? page([row(1)]);
+      }
+      if (req.url === signChunk) return options.signJS ?? signJS;
+      if (req.url.startsWith(library + "/")) {
+        if (req.method === "POST") return options.sign?.(req);
+        return options.details?.(req) ?? { status: 404 };
       }
       throw Error("Unexpected request");
     },
@@ -110,13 +140,13 @@ test("a completed login redirect still needs an authenticated session", async ()
   assert.equal(h.games.length, 0);
 });
 
-test("a successful interactive sign-in reads only Purchased and projects safe game fields", async () => {
+test("a successful interactive sign-in projects only safe game fields and preserves Purchased IDs", async () => {
   const h = host({ page: () => page([
     row(1, { title: "My\nGame", entitlements: { keys: [{
       id: id(1), type: "steam", redemptionData: { keyFormatted: "PRIVATE-CODE" }, externalAccountName: "PRIVATE-NAME",
     }] } }),
     row(2, { type: "download_drm_free", entitlements: { downloads: [{
-      id: id(2), type: "download_drm_free", downloads: [{ platform: "linux", signedUrls: ["PRIVATE-LINK"] }],
+      id: id(2), type: "download_drm_free", downloads: [variant("linux", file("game.tar.gz"))], signedUrls: ["PRIVATE-LINK"],
     }] } }),
     row(3, { type: "download_drm_free", downloads: [{ platform: "ebook" }] }),
     row(4, { giftStatus: "gifted" }),
@@ -133,8 +163,20 @@ test("a successful interactive sign-in reads only Purchased and projects safe ga
   await h.show("signedin", { ok: true, cookies: 1 });
   assert.equal(await h.finish(), 1);
   assert.deepEqual(h.games, [[
-    { storeGameId: id(1), title: "My Game", installed: false, launch: { kind: "none" } },
-    { storeGameId: id(2), title: "Game 2", installed: false, launch: { kind: "none" } },
+    {
+      storeGameId: id(1), title: "My Game", installed: false, launch: { kind: "none" },
+      installPlan: { kind: "handoff", uri: library, label: "Steam · Key revealed · Open Humble" },
+      extra: { keyState: "revealed", keyPlatform: "steam", choice: false },
+    },
+    {
+      storeGameId: id(2), title: "Game 2", installed: false, launch: { kind: "none" },
+      installPlan: { kind: "pc-download", platforms: ["linux"] },
+    },
+    ...[8, 9].map(n => ({
+      storeGameId: id(n), title: "Game " + n, installed: false, launch: { kind: "none" },
+      installPlan: { kind: "handoff", uri: library, label: "Steam · Key expired · Open Humble" },
+      extra: { keyState: "expired", keyPlatform: "steam", choice: false },
+    })),
   ]]);
   assert.equal(h.requests.length, 4);
   assert.deepEqual(h.requests.map(r => r.sessionId), ["humble", "humble", undefined, "humble"]);
@@ -150,10 +192,10 @@ test("a successful interactive sign-in reads only Purchased and projects safe ga
   assert.match(post.body, /"\$K1"\]\r\n--[^\r]+--\r\n$/);
   assert.doesNotMatch(JSON.stringify([h.calls, h.frames]), /PRIVATE/);
   assert.deepEqual(Object.keys(h.info).sort(), ["connected", "last"]);
-  assert.match(h.status.text, /2 games synced/);
+  assert.match(h.status.text, /4 games synced · 2 expired keys/);
   h.language = "pt-BR";
   await onEvent({ name: "startup" }, h);
-  assert.match(h.status.text, /2 jogos sincronizados.*\d{2}\/\d{2}\/\d{4}/);
+  assert.match(h.status.text, /4 jogos sincronizados.*\d{2}\/\d{2}\/\d{4}/);
   await h.show("disconnect");
   assert.equal(h.info.connected, false);
   assert.match(h.status.text, /Entre para sincronizar/);
@@ -247,4 +289,287 @@ test("a valid empty result leaves existing games alone", async () => {
   await h.sync();
   assert.equal(h.games.length, 0);
   assert.equal(h.info.last.count, 0);
+});
+
+test("account management links stay on Humble and localized, without any account identifiers", async () => {
+  const h = host({ connected: true });
+  for (const lang of ["en", "pt-BR"]) {
+    h.language = lang;
+    const links = (await h.show()).surface.body.filter(item => item.type === "link");
+    assert.deepEqual(links.map(link => link.url), [library, origin + "/home/purchases", origin + "/membership/home"]);
+    assert.match(links[0].label, lang === "en" ? /Manage keys/ : /Gerenciar chaves/);
+    assert.match(links[2].label, /Choice/);
+  }
+  assert.equal(h.requests.length, 0);
+});
+
+test("uses only explicit store-specific IDs and never treats a reveal as activation", async () => {
+  const h = host({ connected: true, page: () => page([
+    row(1, { steamAppId: 4321, entitlements: { keys: [key(21, { type: undefined })] } }),
+    row(2, { type: "gog_keyless", gogProductId: "5555", redeemedAt: "$D2026-11-20T08:00:00Z" }),
+    row(3, { contentId: 888, productId: 123, steamAppId: "12-3", outOfStock: true }),
+    row(4, { type: "epic_keyless", steamAppId: 765, gameKey: "PRIVATE" }),
+    row(5, { type: "uplay", subTitle: "Humble Monthly", redeemable: false }),
+    row(6, { type: "external_key", customCtaUrl: "https://other.invalid/PRIVATE" }),
+    row(7, { type: "blizzard", redeemedAt: "$D2020-04-01", expired: true }),
+    row(8, { type: "gog", gogProductId: 0, redemptionData: { keyFormatted: "$undefined" } }),
+    row(9, { type: "unknown", entitlements: { keys: [
+      key(10, { type: "nintendo_direct" }), key(11, { type: "xbox" }), key(12, { giftStatus: "gifted" }),
+    ] } }),
+  ]) });
+  h.language = "pt-BR";
+  await h.sync();
+  const games = h.games[0];
+  assert.deepEqual(games.map(g => g.storeGameId), [1, 2, 3, 4, 5, 7, 8, 10, 11].map(id));
+  assert.deepEqual(games.map(g => g.extra.keyState),
+    ["unrevealed", "redeemed", "outOfStock", "pending", "unavailable", "revealed", "unrevealed", "pending", "unrevealed"]);
+  assert.deepEqual(games[0].installPlan, {
+    kind: "handoff", uri: library, label: "Steam · Chave não revelada · Abrir Humble", provider: "steam", productId: "4321",
+  });
+  assert.deepEqual(games[1].installPlan, {
+    kind: "handoff", uri: library, label: "GOG · Resgatado · Abrir Humble", provider: "gog", productId: "5555",
+  });
+  assert.match(games[4].installPlan.label, /Choice · Ubisoft Connect/);
+  for (const game of games.slice(2)) {
+    assert.deepEqual(Object.keys(game.installPlan).sort(), ["kind", "label", "uri"]);
+    assert.equal(game.installPlan.uri, library);
+    assert.ok(game.installPlan.label.length <= 64);
+  }
+  assert.doesNotMatch(JSON.stringify([h.calls, h.frames]), /PRIVATE/);
+});
+
+test("Choice follows only safe group IDs, uses option status and deduplicates Purchased keys", async () => {
+  const choice = { ...group(90), userId: "PRIVATE-ACCOUNT", entitlements: {
+    keys: [
+      key(1), key(2, { steamAppId: "44" }), key(3, { steamAppId: 11, type: "gog", gogProductId: 222 }),
+      key(4), key(5, { giftStatus: "gifted" }), key(6, { redeemedAt: "$D2026-11-30" }), key(7),
+      key(8, { type: "external_key", redemptionData: { keyFormatted: "PRIVATE" } }),
+    ],
+    redemptionGroups: "$d",
+  } };
+  const options = [
+    { maxRedemptions: 3, options: [
+      { entitlementId: id(1), redeemed: true }, { entitlementId: id(2), eligible: true, redeemed: false },
+      { entitlementId: id(3), redeemed: true, eligible: false }, { entitlementId: id(4), eligible: false },
+      { entitlementId: id(5), eligible: true },
+    ] },
+    { maxRedemptions: 1, options: [{ entitlementId: id(6) }, { entitlementId: id(7), eligible: true }] },
+  ];
+  const h = host({
+    connected: true,
+    page: () => page([group(90), row(1), { ...group(91), id: "../PRIVATE?bad" }]),
+    details: () => details(choice, "d:" + JSON.stringify(options) + "\n"),
+  });
+  await h.sync();
+  assert.equal(h.requests.length, 5);
+  assert.equal(h.requests.at(-1).url, library + "/group/" + id(90));
+  assert.equal(h.requests.at(-1).sessionId, "humble");
+  assert.equal(h.requests.at(-1).method, undefined);
+  assert.equal(h.info.last.skippedGroups, 1);
+  assert.deepEqual(h.games[0].map(g => g.storeGameId), [1, 2, 3, 6].map(id));
+  assert.match(h.status.text, /1 unselected Choice option/);
+  h.language = "pt-BR";
+  await onEvent({ name: "startup" }, h);
+  assert.match(h.status.text, /1 opção do Choice não selecionada/);
+  const [, option, picked] = h.games[0];
+  assert.equal(option.extra.keyState, "eligible");
+  assert.deepEqual(option.installPlan, { kind: "handoff", label: "Choice · Steam · Not selected · Open Humble", uri: library });
+  assert.equal(picked.extra.keyState, "revealed");
+  assert.equal(picked.installPlan.provider, "gog");
+  assert.equal(picked.installPlan.productId, "222");
+  assert.doesNotMatch(JSON.stringify([h.calls, h.frames]), /PRIVATE/);
+});
+
+test("a changed group or account and a rate limit abort before the single store write", async () => {
+  for (const [response, issue] of [
+    [details(group(87)), "incomplete"],
+    [details({ ...group(90), userId: "PRIVATE-OTHER" }), "incomplete"],
+    [{ status: 429, body: "PRIVATE" }, "limited"],
+    ['<template data-dgst="NEXT_REDIRECT;replace;https://auth.humblebundle.com/PRIVATE"></template>', "expired"],
+  ]) {
+    const h = host({ connected: true, page: () => page([row(1), group(90)]), details: () => response });
+    await h.sync();
+    assert.equal(h.info.issue, issue);
+    assert.equal(h.games.length, 0);
+    assert.doesNotMatch(JSON.stringify([h.calls, h.frames]), /PRIVATE/);
+  }
+});
+
+test("incomplete Purchased entries load DRM-free detail pages across jobs without signing", async () => {
+  const h = host({
+    connected: true, page: () => page(rows(22).map(r => ({ ...r, type: "download_drm_free" }))),
+    details: ({ url }) => {
+      const n = Number(url.slice(-6));
+      const variants = n === 0 ? [variant("ebook", file("book.zip"))] :
+        [variant("linux", file("game.tar.gz")), variant("windows", file("game.zip"))];
+      return details(drm(n, variants, { signedUrls: signed(cdn + "game.zip?sig=PRIVATE") }));
+    },
+  });
+  assert.equal(await h.sync(), 2);
+  assert.equal(h.games.length, 1);
+  assert.equal(h.games[0].length, 21);
+  assert.ok(h.frames.some(f => f.state.details && /detail pages/.test(JSON.stringify(f))));
+  for (const game of h.games[0]) assert.deepEqual(game.installPlan, { kind: "pc-download", platforms: ["windows", "linux"] });
+  assert.equal(h.requests.filter(r => r.method).length, 1);
+  assert.doesNotMatch(JSON.stringify([h.calls, h.frames]), /PRIVATE|cdn\.humble/);
+});
+
+test("only available matching builds become plans, excluding books, extras, patches and split installers", async () => {
+  const h = host({ connected: true, page: () => page([
+    drm(1, [variant("windows", file("game_setup.exe")), variant("linux", file("game.sh"))]),
+    drm(2, [variant("windows", file("game_setup.exe"), file("game-1.bin")), variant("linux", file("game.tgz"))]),
+    drm(3, [variant("windows", file("game.exe")), variant("mac", file("game.zip"))]),
+    drm(4, [variant("windows", file("game-patch.zip"), file("game_OST.zip")), variant("linux", file("game.tar.xz"))]),
+    drm(5, [variant("android", file("android.zip"))]),
+    drm(6, [variant("windows", file("game.zip"))], { giftStatus: "gifted" }),
+    drm(7, [variant("linux", file("game.tar.gz"))], { expired: true }),
+    drm(8, [variant("windows", file("game.zip"))], { revoked: true }),
+    drm(9, [variant("ebook", file("book.zip"))]),
+    drm(10, [{ ...variant("linux", file("game.zip")), desktopAppOnly: true }]),
+    drm(11, [variant("windows", file("https://other.invalid/game.zip?PRIVATE")), variant("linux", file("game.tar"))]),
+  ]) });
+  await h.sync();
+  assert.deepEqual(h.games[0].map(g => g.storeGameId), [1, 2, 3, 4, 5, 10, 11].map(id));
+  assert.deepEqual(h.games[0].map(g => g.installPlan.platforms ?? g.installPlan.uri),
+    [["windows"], ["linux"], library, library, library, library, ["linux"]]);
+  assert.doesNotMatch(JSON.stringify(h.calls), /PRIVATE/);
+});
+
+test("resolve installs with the content entitlement, signed action and only the requested CDN file", async () => {
+  const path = "win/My Game (64)!.zip", encoded = "win/My%20Game%20%2864%29%21.zip";
+  const sha = "AB".repeat(32);
+  const game = drm(1, [
+    variant("windows", file("game-installer.exe"), file("32.zip", { arch: "x86" }),
+      file(path, { arch: "x64", fileSize: 123456, sha256: sha, md5: "PRIVATE-OLD-HASH" })),
+    variant("linux", file("linux.tar.gz", { size: "40 MB" })),
+  ], { signedUrls: { ...signed(cdn + encoded + "?sig=PRIVATE-OLD", encoded), expiresAt: "$D2025-01-01" } });
+  let attempt = 0;
+  const h = host({
+    connected: true, details: () => details(game),
+    signJS: js.replace("filterUserLibrary", "redeemEntitlementAction") + ";" + signJS,
+    sign: () => {
+      const data = signed(cdn + encoded + "?sig=PRIVATE-" + ++attempt, encoded);
+      data.signedUrls.machine.game_linux = { "linux.tar.gz": cdn + "linux.tar.gz?sig=PRIVATE-LINUX" };
+      return reply({ ok: true, data });
+    },
+  });
+  for (let i = 1; i <= 2; i++) {
+    assert.deepEqual(await install(h), { url: cdn + encoded + "?sig=PRIVATE-" + i, format: "zip", size: 123456, sha256: sha.toLowerCase() });
+  }
+  assert.deepEqual(await install(h, "linux"), { url: cdn + "linux.tar.gz?sig=PRIVATE-LINUX", format: "tar" });
+  assert.equal(h.requests.length, 12);
+  for (const req of h.requests) {
+    assert.equal(req.redirect, "manual");
+    assert.equal(new URL(req.url).origin, origin);
+    assert.equal(req.sessionId, req.url === signChunk ? undefined : "humble");
+    if (req.method) {
+      assert.equal(req.url, content(1));
+      assert.equal(req.headers["Next-Action"], signer);
+      assert.equal(req.headers["Content-Type"], "text/plain;charset=UTF-8");
+      assert.equal(req.headers.Referer, content(1));
+      assert.equal(req.body, JSON.stringify([[id(1)]]));
+    }
+  }
+  assert.deepEqual([...new Set(h.calls.map(([op]) => op))], ["storage.get", "http.request"]);
+  assert.doesNotMatch(JSON.stringify(h.calls), /PRIVATE|cdn\.humble/);
+});
+
+test("an unexpired inline signed link on a fresh page can resolve a standalone installer", async () => {
+  const url = cdn + "game_setup.exe?t=PRIVATE";
+  const game = drm(1, [variant("windows", file("game_setup.exe"))], { signedUrls: signed(url, "game_setup.exe") });
+  const h = host({ connected: true, details: () => details(game) });
+  assert.deepEqual(await install(h), { format: "installer", url });
+  assert.equal(h.requests.length, 2);
+  assert.doesNotMatch(JSON.stringify(h.calls), /PRIVATE/);
+});
+
+test("disconnect, invalid inputs and unavailable games never trigger signing", async () => {
+  const h = host({ connected: true });
+  for (const args of [{ storeGameId: "../PRIVATE", platform: "linux" }, { storeGameId: id(2), platform: "mac" }]) {
+    assert.deepEqual(await onResolveInstall(args, h), { error: "unavailable" });
+  }
+  await h.show("disconnect");
+  assert.deepEqual(await install(h), { error: "expired" });
+  assert.equal(h.requests.length, 0);
+  const files = [variant("windows", file("game.zip"))];
+  for (const item of [
+    row(1), drm(2, files), drm(1, files, { id: id(2) }), drm(1, files, { giftStatus: "gifted" }),
+    drm(1, files, { expired: true }), drm(1, files, { temporaryAccess: true }), drm(1, files, { redeemable: false }),
+    drm(1, [variant("linux", file("game.zip"))]), drm(1, [variant("windows", file("game.zip", { sha256: "bad" }))]),
+  ]) {
+    const h = host({ connected: true, details: () => details(item) });
+    assert.deepEqual(await install(h), { error: "unavailable" });
+    assert.ok(!h.requests.some(r => r.method));
+  }
+});
+
+test("refuses expired, mismatched, ambiguous and off-host signed links", async () => {
+  const url = cdn + "game.zip?sig=PRIVATE";
+  const game = drm(1, [variant("windows", file("game.zip"))]);
+  for (const data of [
+    signed("http://cdn.humble.com/game.zip"), signed("https://cdn.humble.com.other.invalid/game.zip"),
+    signed("https://cdn.humble.com@other.invalid/game.zip"), signed("https://other.invalid/game.zip"),
+    signed(url + "#fragment"), signed(url + "\n"), signed(url, "wrong.zip"), signed(url, "game.zip", "linux"),
+    { ...signed(url), expiresAt: "$D2025-01-01" },
+    { signedUrls: { ...signed(url).signedUrls, surprise: {} } },
+  ]) {
+    const h = host({ connected: true, details: () => details(game), sign: () => reply({ ok: true, data }) });
+    assert.deepEqual(await install(h), { error: "unavailable" });
+    assert.doesNotMatch(JSON.stringify(h.calls), /PRIVATE/);
+  }
+});
+
+test("an ambiguous signing action or a different action is never posted", async () => {
+  for (const source of [signJS + ";" + signJS.replace(signer, action), js.replace("filterUserLibrary", "redeemEntitlementAction")]) {
+    const h = host({
+      connected: true, details: () => details(drm(1, [variant("windows", file("game.zip"))])), signJS: source,
+    });
+    assert.deepEqual(await install(h), { error: "failed" });
+    assert.ok(!h.requests.some(req => req.method === "POST"));
+    assert.ok(h.requests.filter(req => req.url.includes("/_next/")).every(req => !req.sessionId));
+  }
+});
+
+test("install errors are private, bounded and leave the last good sync intact", async () => {
+  for (const [response, error] of [
+    [{ status: 307, headers: { location: "https://other.invalid/PRIVATE" } }, "expired"],
+    [reply({ ok: false, code: "not_authenticated" }), "expired"],
+    [reply({ ok: false, code: "denied" }), "unavailable"],
+    [{ status: 429, body: "PRIVATE" }, "failed"],
+    ["PRIVATE-NOT-FLIGHT", "failed"],
+  ]) {
+    const h = host({
+      connected: true, details: () => details(drm(1, [variant("windows", file("game.zip"))])), sign: () => response,
+    });
+    h.info.last = { at: 12345, count: 12 };
+    assert.deepEqual(await install(h), { error });
+    assert.equal(h.requests.length, 4);
+    assert.equal(h.info.last.count, 12);
+    assert.doesNotMatch(JSON.stringify(h.calls), /PRIVATE/);
+  }
+});
+
+test("Flight reuses specific fields but cannot follow prototype or cyclic references", async () => {
+  const h = host({ connected: true, page: () => page([
+    row(1, { title: "$$10 Game" }), row(2, { userId: "$1:results:0:userId", title: "$1:results:0:title" }),
+  ]) });
+  await h.sync();
+  assert.deepEqual(h.games[0].map(g => g.title), ["$10 Game", "$10 Game"]);
+  for (const title of ["$1:results:0:title", "$1:results:0:__proto__", "$1:constructor"]) {
+    const bad = host({ connected: true, page: () => page([row(1, { title })]) });
+    await bad.sync();
+    assert.equal(bad.info.issue, "incomplete");
+    assert.equal(bad.games.length, 0);
+  }
+});
+
+test("ineligible, future, empty and oversized files cannot trigger an install", async () => {
+  for (const fields of [
+    { revoked: true }, { unavailableBefore: "$D2099-01-01" }, { desktopAppOnly: true },
+    { fileSize: 0 }, { fileSize: 128 * 1024 ** 3 + 1 },
+  ]) {
+    const h = host({ connected: true, details: () => details(drm(1, [variant("windows", file("game.zip", fields))])) });
+    assert.deepEqual(await install(h), { error: "unavailable" });
+    assert.equal(h.requests.length, 2);
+  }
 });

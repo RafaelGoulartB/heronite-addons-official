@@ -1,9 +1,24 @@
-import { LibraryScan, SyncError } from "./lib/library.js";
+import { LibraryScan } from "./lib/library.js";
+import { LIBRARY, SITE, SyncError } from "./lib/humble.js";
+import { resolveDownload } from "./lib/downloads.js";
 
 const TEXT = {
   en: {
-    intro: "Sign in on Humble Bundle’s website to sync games from the Purchased tab. Heronite keeps your sign-in private.",
-    scope: "Lists game purchases and identifiable DRM-free games. Some Choice games and downloads may be missing. Manage keys and downloads on Humble Bundle.",
+    intro: "Sign in on Humble Bundle’s website to sync purchases and Choice games. Heronite keeps your sign-in private.",
+    scope: "Install supported DRM-free games for Windows and Linux. Choose games and manage keys on Humble. An available Choice option is still unclaimed. A revealed key does not confirm activation.",
+    library: "Manage keys and downloads",
+    purchases: "Order history",
+    choice: "Manage Choice",
+    manage: "Open Humble",
+    download: "Download on Humble",
+    revealed: "Key revealed",
+    unrevealed: "Key not revealed",
+    redeemed: "Redeemed",
+    pending: "Pending",
+    eligible: "Not selected",
+    outOfStock: "Out of stock",
+    unavailable: "Unavailable",
+    keyExpired: "Key expired",
     signIn: "Sign in to Humble Bundle",
     signInButton: "Sign in",
     waiting: "Waiting for sign-in…",
@@ -16,7 +31,10 @@ const TEXT = {
     sync: "Sync library",
     syncing: "Reading purchases…",
     progress: (n, total) => n + " of " + total + " purchases checked…",
+    details: (n, total) => n + " of " + total + " detail pages checked…",
     synced: n => n === 1 ? "1 game synced" : n + " games synced",
+    choices: n => n === 1 ? "1 unselected Choice option" : n + " unselected Choice options",
+    expiredKeys: n => n === 1 ? "1 expired key" : n + " expired keys",
     skippedGroups: n => n === 1 ? "1 purchase group skipped" : n + " purchase groups skipped",
     last: "Last sync",
     done: "Done",
@@ -28,8 +46,21 @@ const TEXT = {
     busy: "Another sync is in progress.",
   },
   pt: {
-    intro: "Entre no site do Humble Bundle para sincronizar os jogos da aba Purchased. O Heronite mantém seu login em sigilo.",
-    scope: "Lista jogos comprados e jogos sem DRM identificáveis. Alguns jogos do Choice e downloads podem ficar de fora. Gerencie chaves e downloads no Humble Bundle.",
+    intro: "Entre no site do Humble Bundle para sincronizar compras e jogos do Choice. O Heronite mantém seu login em sigilo.",
+    scope: "Instale jogos sem DRM compatíveis com Windows e Linux. Escolha jogos e gerencie chaves no Humble. Uma opção disponível no Choice ainda não foi resgatada. Uma chave revelada não confirma a ativação.",
+    library: "Gerenciar chaves e downloads",
+    purchases: "Histórico de compras",
+    choice: "Gerenciar o Choice",
+    manage: "Abrir Humble",
+    download: "Baixar no Humble",
+    revealed: "Chave revelada",
+    unrevealed: "Chave não revelada",
+    redeemed: "Resgatado",
+    pending: "Pendente",
+    eligible: "Não selecionado",
+    outOfStock: "Sem estoque",
+    unavailable: "Indisponível",
+    keyExpired: "Chave expirada",
     signIn: "Entrar no Humble Bundle",
     signInButton: "Entrar",
     waiting: "Aguardando o login…",
@@ -42,7 +73,10 @@ const TEXT = {
     sync: "Sincronizar biblioteca",
     syncing: "Lendo compras…",
     progress: (n, total) => n + " de " + total + " compras verificadas…",
+    details: (n, total) => n + " de " + total + " páginas de detalhes verificadas…",
     synced: n => n === 1 ? "1 jogo sincronizado" : n + " jogos sincronizados",
+    choices: n => n === 1 ? "1 opção do Choice não selecionada" : n + " opções do Choice não selecionadas",
+    expiredKeys: n => n === 1 ? "1 chave expirada" : n + " chaves expiradas",
     skippedGroups: n => n === 1 ? "1 grupo de compras ignorado" : n + " grupos de compras ignorados",
     last: "Última sincronização",
     done: "Concluir",
@@ -59,16 +93,29 @@ async function texts(ctx) {
   return (await ctx.call("app.info")).language?.startsWith("pt") ? TEXT.pt : TEXT.en;
 }
 
-// Only the connection flag, last result (count and UTC time) and a fixed
+// Only the connection flag, last result (counts and UTC time) and a fixed
 // error code persist. Never include provider data or errors in UI or logs.
 const account = async ctx => (await ctx.call("storage.get", { key: "account" })) ?? {};
+
+export async function onResolveInstall({ storeGameId, platform }, ctx) {
+  try {
+    if (!(await account(ctx)).connected) return { error: "expired" };
+    return await resolveDownload(storeGameId, platform, ctx);
+  } catch (error) {
+    return { error: error instanceof SyncError && error.message === "expired" ? "expired" : "failed" };
+  }
+}
 
 function summary(t, last) {
   const iso = new Date(last.at).toISOString();
   const date = iso.slice(0, 10);
   const day = t === TEXT.pt ? date.split("-").reverse().join("/") : date;
-  const skipped = last.skippedGroups ? " · " + t.skippedGroups(last.skippedGroups) : "";
-  return t.synced(last.count) + skipped + " · " + day + " " + iso.slice(11, 16) + " UTC";
+  const parts = [t.synced(last.count)];
+  if (last.choices) parts.push(t.choices(last.choices));
+  if (last.expiredKeys) parts.push(t.expiredKeys(last.expiredKeys));
+  if (last.skippedGroups) parts.push(t.skippedGroups(last.skippedGroups));
+  parts.push(day + " " + iso.slice(11, 16) + " UTC");
+  return parts.join(" · ");
 }
 
 function status(t, info) {
@@ -115,8 +162,10 @@ export async function syncJob({ serial }, ctx) {
     let count = 0;
     try {
       const complete = await scan.batch(ctx);
-      if (scan.games.length > 5000) throw new SyncError("large");
-      if (!complete) return { more: true, read: scan.seen.size, total: scan.total };
+      if (!complete) {
+        if (scan.seen.size === scan.total) return { more: true, details: true, read: scan.checked, total: scan.details.length };
+        return { more: true, read: scan.seen.size, total: scan.total };
+      }
       if (scan.games.length) {
         const result = await ctx.call("store.sync", { games: scan.games });
         count = result.added + result.updated;
@@ -129,7 +178,9 @@ export async function syncJob({ serial }, ctx) {
       return { issue };
     }
     pending = null;
-    await save(ctx, { connected: true, last: { at: Date.now(), count, skippedGroups: scan.skippedGroups } });
+    const choices = scan.games.filter(g => g.extra?.choice && g.extra.keyState === "eligible").length;
+    const expiredKeys = scan.games.filter(g => g.extra?.keyState === "expired").length;
+    await save(ctx, { connected: true, last: { at: Date.now(), count, choices, expiredKeys, skippedGroups: scan.skippedGroups } });
     return { count };
   } catch {
     pending = null;
@@ -139,10 +190,10 @@ export async function syncJob({ serial }, ctx) {
   }
 }
 
-function start(state, effects, afterLogin = false) {
+function start(state, effects, t, afterLogin = false) {
   if (running) return { issue: "busy" };
   if (!state.busy) {
-    pending = new LibraryScan();
+    pending = new LibraryScan(t);
     pending.serial = ++serial;
     pending.afterLogin = afterLogin;
     state = { serial, busy: "sync" };
@@ -164,17 +215,17 @@ export async function onSurface({ surface, phase, state, msg }, ctx) {
   if (next.busy === "login" && action === "signedin") {
     if (msg.ok) {
       // A completed redirect alone does not confirm authentication.
-      next = start({}, effects, true);
+      next = start({}, effects, t, true);
     } else {
       next = { issue: msg.cancelled ? "cancelled" : "loginFailed" };
     }
   } else if (next.busy === "sync" && action === "job:sync") {
     const result = msg.ok && msg.result;
-    if (result?.more) next = start({ ...next, read: result.read, total: result.total }, effects);
+    if (result?.more) next = start({ ...next, details: result.details, read: result.read, total: result.total }, effects, t);
     else next = { issue: result ? result.issue : "failed" };
   } else if (!next.busy) {
     if (info.connected && (action === "sync" || (dialog && phase === "open"))) {
-      next = start({}, effects);
+      next = start({}, effects, t);
     } else if (action === "signin" || action === "disconnect") {
       if (running) next = { issue: "busy" };
       else {
@@ -197,7 +248,8 @@ export async function onSurface({ surface, phase, state, msg }, ctx) {
   const footer = [];
   const issue = next.issue ?? info.issue;
   if (next.busy) {
-    const label = next.busy === "login" ? t.waiting : next.total ? t.progress(next.read, next.total) : t.syncing;
+    const progress = next.details ? t.details : t.progress;
+    const label = next.busy === "login" ? t.waiting : next.total ? progress(next.read, next.total) : t.syncing;
     body.push({ type: "progress", label, indeterminate: true });
   } else {
     if (issue) body.push({ type: "banner", tone: "warning", text: t[issue] });
@@ -210,6 +262,11 @@ export async function onSurface({ surface, phase, state, msg }, ctx) {
       if (!dialog || issue) buttons.push({ type: "button", label: t.sync, icon: "sync", variant: "primary", action: "sync" });
       if (!dialog) buttons.push({ type: "button", label: t.disconnect, icon: "log-out", variant: "ghost", action: "disconnect", confirm: t.confirm });
       if (buttons.length) body.push({ type: "row", wrap: true, children: buttons });
+      if (!dialog) {
+        for (const [label, url] of [[t.library, LIBRARY], [t.purchases, SITE + "/home/purchases"], [t.choice, SITE + "/membership/home"]]) {
+          body.push({ type: "link", label, url, icon: "external-link" });
+        }
+      }
     }
     if (dialog) footer.push({ type: "button", label: t.done, variant: "primary", action: "done" });
   }
