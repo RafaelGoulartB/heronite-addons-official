@@ -5,11 +5,11 @@
 api = 1
 id = "psn-library"
 name = "PlayStation Library"
-version = "1.0.0"
+version = "1.0.1"
 author = "Heronite"
 license = "MIT"
 homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/psn-library"
-description = "Unofficial, not affiliated with Sony: the PS4 and PS5 games you played, with their play time, last play and trophies, in your library. Read-only: the games are listed, not started."
+description = "Sync the games you played on PS4 and PS5, including play time and trophies. Read-only and unaffiliated with Sony."
 main = "main.js"
 
 # The line under "Last sync" in the settings is published again when
@@ -50,21 +50,21 @@ name = "PlayStation"
 # The console's count wins when it is more than what the library has.
 playtime = "raise"
 
-# The line under "Last sync" in the settings.
+# Shared by the store page and the extension settings.
 [[data]]
 key = "status"
 scope = "global"
 type = "status"
 
 [[contributes.commands]]
-id = "sync"
-label = "PlayStation: sync library"
-icon = "sync"
+id = "open"
+label = "Account and sign-in"
+icon = "user"
 
 [[contributes.commands]]
-id = "open"
-label = "PlayStation: account and sync"
-icon = "gamepad"
+id = "sync"
+label = "Sync library"
+icon = "sync"
 
 [[contributes.nav_pages]]
 id = "account"
@@ -81,30 +81,29 @@ bind = "data:status"
 [[settings]]
 key = "open"
 type = "button"
-label = "Account and sync"
+label = "Account and sign-in"
 action = "open"
 
 [[settings]]
 key = "trophies"
 type = "switch"
-label = "Bring the trophies"
-help = "As achievements of each game. A game takes two or three requests, so a large library is read a few games at a time."
+label = "Import trophies"
+help = "Show trophies as achievements. Large libraries may take several syncs."
 default = true
 
 [[settings]]
 key = "background"
 type = "switch"
-label = "Sync by itself every few hours"
-help = "While Heronite is open. Off: only when you ask."
+label = "Sync automatically"
+help = "Sync every three hours while Heronite is open."
 default = true
 
 [translations.pt-BR]
-"Unofficial, not affiliated with Sony: the PS4 and PS5 games you played, with their play time, last play and trophies, in your library. Read-only: the games are listed, not started." = "Não oficial, sem vínculo com a Sony: os jogos de PS4 e PS5 que você jogou, com tempo de jogo, última vez jogado e troféus, na sua biblioteca. Só leitura: os jogos são listados, não iniciados."
-"PlayStation: sync library" = "PlayStation: sincronizar biblioteca"
-"PlayStation: account and sync" = "PlayStation: conta e sincronização"
+"Sync the games you played on PS4 and PS5, including play time and trophies. Read-only and unaffiliated with Sony." = "Sincronize seu histórico de jogos do PS4 e do PS5, incluindo tempo de jogo e troféus. Somente leitura, sem vínculo com a Sony."
+"Account and sign-in" = "Conta e login"
+"Sync library" = "Sincronizar biblioteca"
 "Last sync" = "Última sincronização"
-"Account and sync" = "Conta e sincronização"
-"Bring the trophies" = "Trazer os troféus"
-"As achievements of each game. A game takes two or three requests, so a large library is read a few games at a time." = "Como conquistas de cada jogo. Um jogo leva duas ou três requisições, então uma biblioteca grande é lida aos poucos."
-"Sync by itself every few hours" = "Sincronizar sozinho a cada poucas horas"
-"While Heronite is open. Off: only when you ask." = "Enquanto o Heronite está aberto. Desligado: só quando você pedir."
+"Import trophies" = "Importar troféus"
+"Show trophies as achievements. Large libraries may take several syncs." = "Exibe os troféus como conquistas. Bibliotecas grandes podem exigir várias sincronizações."
+"Sync automatically" = "Sincronizar automaticamente"
+"Sync every three hours while Heronite is open." = "Sincroniza a cada três horas enquanto o Heronite estiver aberto."

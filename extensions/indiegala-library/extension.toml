@@ -1,0 +1,76 @@
+api = 1
+id = "indiegala-library"
+name = "IndieGala Library"
+version = "1.0.0"
+author = "Heronite"
+license = "MIT"
+homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/indiegala-library"
+description = "Import Showcase games and supported Store and Bundle downloads from IndieGala. Read-only and unofficial. Excludes key-only items."
+main = "main.js"
+memory = "64MB"
+
+[activation]
+on = ["startup", "event:settings.changed"]
+
+[permissions.network]
+hosts = ["www.indiegala.com"]
+rate = "1/s"
+
+[permissions.auth]
+# The login helper matches a URL prefix. Wait for the library, then check
+# the session with IndieGala before reporting a successful sync.
+web_login = [
+  { id = "indiegala", start = "https://www.indiegala.com/login?next=%2Flibrary", done = "https://www.indiegala.com/library", session_for = "www.indiegala.com" },
+]
+
+[permissions.library]
+store = true
+
+[library]
+store = "indiegala"
+name = "IndieGala"
+
+[[data]]
+key = "status"
+scope = "global"
+type = "status"
+
+[[contributes.commands]]
+id = "open"
+label = "Account and sign-in"
+icon = "user"
+
+[[contributes.commands]]
+id = "sync"
+label = "Sync library"
+icon = "sync"
+
+[[contributes.nav_pages]]
+id = "account"
+label = "IndieGala"
+icon = "gamepad"
+surface = "account"
+
+[[settings]]
+key = "lastSync"
+type = "status"
+label = "Last sync"
+bind = "data:status"
+
+[[settings]]
+key = "open"
+type = "button"
+label = "Account and sign-in"
+action = "open"
+
+[[settings]]
+key = "sync"
+type = "button"
+label = "Sync library"
+action = "sync"
+
+[translations.pt-BR]
+"Import Showcase games and supported Store and Bundle downloads from IndieGala. Read-only and unofficial. Excludes key-only items." = "Importe jogos do Showcase e downloads compatíveis da loja e dos pacotes do IndieGala. Integração não oficial e somente leitura. Exclui itens disponíveis apenas por chave."
+"Account and sign-in" = "Conta e login"
+"Sync library" = "Sincronizar biblioteca"
+"Last sync" = "Última sincronização"

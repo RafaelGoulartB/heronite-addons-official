@@ -1,14 +1,17 @@
 api = 1
 id = "google-play-library"
 name = "Mobile Game Library"
-version = "1.0.0"
+version = "1.0.1"
 author = "Heronite"
 license = "MIT"
 homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/google-play-library"
-description = "Import Google Play games for Android from your public Exophase profile, with covers, play time and last played dates when available. Read-only and unaffiliated with Google."
+description = "Import Google Play games for Android from Exophase, including play history. Read-only and unaffiliated with Google."
 main = "main.js"
 # A local JSON file can be up to 4 MiB before parsing.
 memory = "64MB"
+
+[activation]
+on = ["startup"]
 
 [permissions.network]
 hosts = ["www.exophase.com", "api.exophase.com"]
@@ -25,6 +28,11 @@ store = "google-play"
 name = "Google Play"
 playtime = "raise"
 
+[[data]]
+key = "status"
+scope = "global"
+type = "status"
+
 [[contributes.commands]]
 id = "import"
 label = "Import Google Play games…"
@@ -35,6 +43,12 @@ id = "import"
 command = "import"
 label = "Import Google Play games…"
 icon = "gamepad"
+
+[[settings]]
+key = "importStatus"
+type = "status"
+label = "Import status"
+bind = "data:status"
 
 [[settings]]
 key = "open"
@@ -73,7 +87,8 @@ help = "Keep the most recent date on each sync."
 default = true
 
 [translations.pt-BR]
-"Import Google Play games for Android from your public Exophase profile, with covers, play time and last played dates when available. Read-only and unaffiliated with Google." = "Importe jogos do Google Play para Android do seu perfil público do Exophase, com capas, tempo de jogo e data da última partida quando disponíveis. Somente leitura, sem vínculo com o Google."
+"Import Google Play games for Android from Exophase, including play history. Read-only and unaffiliated with Google." = "Importe jogos do Google Play para Android pelo Exophase, com histórico de partidas. Somente leitura, sem vínculo com o Google."
+"Import status" = "Status da importação"
 "Import a saved Exophase games list (JSON)" = "Importar uma lista de jogos do Exophase salva em JSON"
 "Import Google Play games…" = "Importar jogos do Google Play…"
 "Skip demos" = "Ignorar demonstrações"

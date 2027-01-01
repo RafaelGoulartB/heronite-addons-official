@@ -1,0 +1,76 @@
+api = 1
+id = "humble-library"
+name = "Humble Bundle Library"
+version = "1.0.0"
+author = "Heronite"
+license = "MIT"
+homepage = "https://github.com/RafaelGoulartB/heronite-addons-official/tree/main/extensions/humble-library"
+description = "Sync games from the Purchased tab of your Humble Bundle library. Read-only and unaffiliated with Humble Bundle."
+main = "main.js"
+memory = "64MB"
+
+[activation]
+on = ["startup", "event:settings.changed"]
+
+[permissions.network]
+hosts = ["www.humblebundle.com"]
+rate = "1/s"
+
+[permissions.auth]
+# Heronite handles the sign-in and seals the session. Only the library
+# host can receive it. No general cookie access or secrets permission.
+web_login = [
+  { id = "humble", start = "https://auth.humblebundle.com/self-service/login/browser?return_to=https%3A%2F%2Fwww.humblebundle.com%2Fhome%2Flibrary", done = "https://www.humblebundle.com/home/library", session_for = "www.humblebundle.com" },
+]
+
+[permissions.library]
+store = true
+
+[library]
+store = "humble"
+name = "Humble Bundle"
+
+[[data]]
+key = "status"
+scope = "global"
+type = "status"
+
+[[contributes.commands]]
+id = "open"
+label = "Account and sign-in"
+icon = "user"
+
+[[contributes.commands]]
+id = "sync"
+label = "Sync library"
+icon = "sync"
+
+[[contributes.nav_pages]]
+id = "account"
+label = "Humble Bundle"
+icon = "gamepad"
+surface = "account"
+
+[[settings]]
+key = "lastSync"
+type = "status"
+label = "Last sync"
+bind = "data:status"
+
+[[settings]]
+key = "open"
+type = "button"
+label = "Account and sign-in"
+action = "open"
+
+[[settings]]
+key = "sync"
+type = "button"
+label = "Sync library"
+action = "sync"
+
+[translations.pt-BR]
+"Sync games from the Purchased tab of your Humble Bundle library. Read-only and unaffiliated with Humble Bundle." = "Sincronize os jogos da aba Purchased da sua biblioteca do Humble Bundle. Somente leitura, sem vínculo com o Humble Bundle."
+"Account and sign-in" = "Conta e login"
+"Sync library" = "Sincronizar biblioteca"
+"Last sync" = "Última sincronização"

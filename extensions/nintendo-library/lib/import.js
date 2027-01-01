@@ -4,8 +4,28 @@ import { discard, scanner } from "./scan.js";
 const platforms = { android: "Android", nintendo_switch: "Switch", nintendo_switch2: "Switch 2" };
 const duration = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : "");
 const date = (iso, pt) => pt && iso ? iso.split("-").reverse().join("/") : iso;
+const portuguese = async ctx => (await ctx.call("app.info", {})).language?.startsWith("pt");
 const close = () => ({ effects: [{ effect: "close" }] });
 const job = (handler, args) => ({ effect: "startJob", job_id: handler, handler, args });
+
+async function publishStatus(ctx, last) {
+  const pt = await portuguese(ctx);
+  let value = { tone: "muted", text: pt
+    ? "Confira os jogos de um perfil público do Exophase ou de um arquivo JSON antes de importar."
+    : "Preview games from a public Exophase profile or a saved JSON file." };
+  const at = Number.isSafeInteger(last?.at) ? new Date(last.at) : null;
+  if (Number.isFinite(at?.getTime()) &&
+      [last.added, last.updated, last.skipped].every(n => Number.isSafeInteger(n) && n >= 0)) {
+    const iso = at.toISOString();
+    const when = date(iso.slice(0, 10), pt) + " " + iso.slice(11, 16) + " UTC";
+    const count = (n, en, br) => n + " " + (pt ? br + (n === 1 ? "" : "s") : en);
+    const parts = [pt ? "Última importação" : "Last import", when,
+      count(last.added, "added", "adicionado"), count(last.updated, "updated", "atualizado")];
+    if (last.skipped) parts.push(count(last.skipped, "skipped", "ignorado"));
+    value = { tone: "success", text: parts.join(" · ") };
+  }
+  await ctx.call("data.set", { key: "status", value });
+}
 
 function problem(code, pt) {
   const message = {
@@ -102,6 +122,22 @@ function frame(store, state, effects = []) {
 
 export function importer(store) {
   const scan = scanner(store);
+  async function onEvent({ name }, ctx) {
+    if (name === "startup") await publishStatus(ctx, await ctx.call("storage.get", { key: "lastImport" }));
+  }
+
+  async function addGames(args, ctx) {
+    const result = await scan.addGames(args, ctx);
+    if (result.error) return result;
+    // Only the completed job records a summary, even if the dialog has closed.
+    // Neither storage nor publication failures can undo a successful sync.
+    const { added, updated, skipped } = result;
+    const last = { at: Date.now(), added, updated, skipped };
+    await ctx.call("storage.set", { key: "lastImport", value: last }).catch(() => {});
+    await publishStatus(ctx, last).catch(() => {});
+    return result;
+  }
+
   async function onCommand({ command }, ctx) {
     if (command === "import") await ctx.call("ui.openSurface", { surface: "import" });
   }
@@ -112,7 +148,7 @@ export function importer(store) {
       scan.cancel();
       await discard(ctx);
       const saved = await ctx.call("storage.get", { key: "player" });
-      const pt = (await ctx.call("app.info", {})).language?.startsWith("pt");
+      const pt = await portuguese(ctx);
       return frame(store, { pt, saved, input: saved || "" });
     }
     const { pt, saved } = state;
@@ -160,5 +196,5 @@ export function importer(store) {
     }
     return {};
   }
-  return { onCommand, onSurface, readGames: scan.readGames, addGames: scan.addGames };
+  return { onEvent, onCommand, onSurface, readGames: scan.readGames, addGames };
 }
